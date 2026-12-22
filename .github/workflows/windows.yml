@@ -12,7 +12,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - name: Install using the Windows launcher
+        shell: cmd
+        run: call "Start Folio.cmd" --install-only
       - run: npm run check
       - run: npm test
       - run: npm run smoke

@@ -6,6 +6,8 @@ An offline desktop reader for local comics and PDFs. This development build cove
 
 Install Node.js 24 LTS. Close every Folio window, extract the latest ZIP into a **new folder**, then double-click **Start Folio.cmd** beside `package.json`. Leave the terminal open while reading. The launcher installs dependencies on first use and runs `npm start` from its own directory each time.
 
+If npm reports `EUSAGE` or a missing lockfile, use **Extract All** on the full ZIP. Open the inner `ReadEverything-…` folder. Confirm that `Start Folio.cmd`, `package.json`, `package-lock.json`, `native` and `ui` are together. Launch from there. If all five are present, open a terminal in that folder and run `npm.cmd --prefix . ci --include=dev` followed by `npm.cmd --prefix . start`. This uses the project's locked versions.
+
 Check for **v0.1.1** beside Folio in the library. GitHub updates do not change previously extracted copies. The message “Encrypted, solid or split archive” identifies the older reader. If a cover still fails, hover over it for the reason or open the comic to see the error. Your saved library and positions live outside the extracted folder.
 
 ## Run from source
