@@ -67,6 +67,7 @@ Checked items have evidence below. Combined items remain open when a component s
 | Extended desktop checks | tsc then xvfb-run -a node dist/tests/smoke.js | Passed | Cover stacks, breadcrumb traversal, 520×460 and 1280×800 library overflow checks, overlay geometry and hiding, slider keys, arrows, Space, Home/End, wheel, Escape and reduced motion. |
 | Solid CBR fix on Linux x64 | npm test, xvfb-run -a npm run smoke, npm run check | 11 core tests, desktop and static checks passed | Solid RAR4 and RAR5 covers, exact PNG bytes in natural order, navigation, reopen and unchanged originals. Verified separate errors for encrypted entries, encrypted headers and missing volumes. |
 | v0.1.1 Linux x64 | npm test, npm run check, xvfb-run -a npm run smoke | Passed | 11 core tests, visible version, broken-cover tooltip, reader error and all six readable books. Windows launcher unverified. |
+| v0.1.2 Linux x64 | npm run check, npm test, xvfb-run -a npm run smoke | 14 tests and desktop checks passed | Ten readable books including ZIP, 7z and PDF with CBR extensions and RAR5 named CBZ. Verified covers, turns, reopen and unchanged bytes. Separate generated 500 MiB ZIP named CBR with padded PNG entries returned pages 1, 250 and 500 through the library service. |
 | Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, Windows builds and compressed RAR on Windows, access-denied paths, physical trackpad, scaling, long-session performance and packaging. |
 
 ## Optional after core is polished

@@ -75,6 +75,8 @@ function stage(
     }
   }
   return {
+    // Escape can arrive after the canvas changes but before React commits the counter.
+    position: () => current,
     seek(index: number) {
       target = index;
       void pump();
@@ -145,7 +147,7 @@ export function Reader({
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        exit(current);
+        exit(player.current?.position() ?? current);
         return;
       }
       if (
@@ -201,7 +203,7 @@ export function Reader({
           <button
             aria-label="Back to library"
             title="Back to library (Esc)"
-            onClick={() => exit(current)}
+            onClick={() => exit(player.current?.position() ?? current)}
           >
             <ArrowLeft size={19} />
           </button>

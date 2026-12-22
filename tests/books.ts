@@ -112,10 +112,18 @@ export async function books() {
   const files: Record<string, Uint8Array> = {
     "Book 4.cbr": await readFile("tests/fixtures/solid4.cbr"),
     "Book 5.cbr": await readFile("tests/fixtures/solid5.cbr"),
+    "Book 6.cbr": zipSync(
+      Object.fromEntries(
+        Object.entries(images).map(([name, data]) => ["Tome 01/" + name, data]),
+      ),
+    ),
+    "Book 7.cbr": await readFile("tests/fixtures/pages.7z"),
+    "Book 8.cbz": rar5(),
     "Book 10.CbZ": zipSync(images),
     "Book 2.CBR": rar5(),
     "Book 1.cbr": rar4(),
     "Print.pdf": await pdf.save(),
+    "Print copy.cbr": await pdf.save(),
     "Broken.cbz": Buffer.from("oops"),
   };
   for (const [name, data] of Object.entries(files))

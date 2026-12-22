@@ -39,9 +39,16 @@ try {
   for (let n = 0; n < 3; n++) await page.locator(".tile").click();
   await page.getByRole("navigation").getByText("Série 2").click();
   await page.locator(".tile").click();
-  await page.waitForFunction(
-    () => document.querySelectorAll(".tile canvas").length === 6,
-  );
+  // Covers outside the viewport are released. Verify each on screen.
+  for (const name of Object.keys(files)) {
+    if (name === "Broken.cbz") continue;
+    const tile = page
+      .locator(".tile")
+      .filter({ has: page.getByText(name.slice(0, -4), { exact: true }) });
+    await tile.scrollIntoViewIfNeeded();
+    await tile.locator("canvas").waitFor();
+  }
+  await page.locator(".shelf").evaluate((el) => el.scrollTo(0, 0));
   await page.screenshot({
     path: join(profile, "library.png"),
     animations: "disabled",
@@ -62,6 +69,10 @@ try {
     "Book 2",
     "Book 4",
     "Book 5",
+    "Book 6",
+    "Book 7",
+    "Book 8",
+    "Print copy",
     "Book 10",
     "Print",
   ]) {
@@ -136,11 +147,15 @@ try {
     await page.getByRole("dialog").waitFor({ state: "detached" });
   }
   await page.getByText("v" + version, { exact: true }).waitFor();
-  await page.getByTitle("Invalid archive signature", { exact: true }).waitFor();
+  await page
+    .getByTitle("File is too short to be a book. Check the download.", {
+      exact: true,
+    })
+    .waitFor();
   await page.getByText("Broken", { exact: true }).click();
   await page
     .getByRole("alert")
-    .filter({ hasText: "Invalid archive signature" })
+    .filter({ hasText: "File is too short to be a book. Check the download." })
     .waitFor();
   await page.getByLabel("Back to library").click();
   for (const [name, data] of Object.entries(files))

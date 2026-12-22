@@ -8,7 +8,7 @@ Install Node.js 24 LTS. Close every Folio window, extract the latest ZIP into a 
 
 If npm reports `EUSAGE` or a missing lockfile, use **Extract All** on the full ZIP. Open the inner `ReadEverything-…` folder. Confirm that `Start Folio.cmd`, `package.json`, `package-lock.json`, `native` and `ui` are together. Launch from there. If all five are present, open a terminal in that folder and run `npm.cmd --prefix . ci --include=dev` followed by `npm.cmd --prefix . start`. This uses the project's locked versions.
 
-Check for **v0.1.1** beside Folio in the library. GitHub updates do not change previously extracted copies. The message “Encrypted, solid or split archive” identifies the older reader. If a cover still fails, hover over it for the reason or open the comic to see the error. Your saved library and positions live outside the extracted folder.
+Check for **v0.1.2** beside Folio in the library. GitHub updates do not change previously extracted copies. The message “Encrypted, solid or split archive” identifies the older reader. If a cover still fails, hover over it for the reason or open the comic to see the error. Your saved library and positions live outside the extracted folder.
 
 ## Run from source
 
@@ -36,8 +36,10 @@ The current page is saved after it renders. Roots and zero-based positions live 
 | Extension | Exercised on Linux x64 |
 | --- | --- |
 | CBZ | Deflated ZIP with PNG pages stored in 10, 2, 1 order and read as 1, 2, 10 |
-| CBR | Single-volume RAR4 and RAR5 with both stored and solid-compressed PNG pages. Renamed ZIP input is rejected. |
+| CBR | Single-volume RAR4 and RAR5 with both stored and solid-compressed PNG pages. |
 | PDF | Three-page vector PDF rendered through a bundled PDF.js worker |
+
+Folio lists files by extension and selects the decoder from their contents. A ZIP comic named `.cbr` uses the ZIP reader, and a RAR named `.cbz` uses the RAR reader. The library label still reflects the filename. A 7z archive or PDF with a comic extension can also open. Folio leaves the file and its name unchanged. Unknown headers produce an error showing the first eight bytes in hexadecimal.
 
 Encrypted and multipart archives are unsupported. Solid RAR files can be slower to seek because 7-Zip may need to decode earlier entries before returning the requested page. JPEG, WebP and GIF are recognized but only PNG was exercised. Animated playback, raw ZIP/RAR extensions, EPUB, CB7 and CBT are outside this build. Complex PDFs, embedded fonts, very large files and damaged documents need broader testing.
 
@@ -70,7 +72,7 @@ The check runs strict type checking, ESLint and Prettier. Core tests cover real 
 ### Windows acceptance still required
 
 1. Run the commands above on Windows x64. The workflow in `.github/workflows/windows.yml` automates install, checks, tests and the Electron smoke run when triggered. No Windows run has been observed.
-2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 10 is CBZ and Print is PDF. Expect red, green, blue in sequence. Broken should show a recoverable error.
+2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 6 is ZIP named CBR, Book 7 is 7z named CBR, Book 8 is RAR5 named CBZ, Book 10 is CBZ, and Print and Print copy are PDFs with different extensions. Expect red, green, blue in sequence. Broken should show a recoverable error.
 3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check distinct encrypted and multipart errors. Compare source hashes with PowerShell `Get-FileHash` before and after.
 4. Disconnect the network, restart, verify exact resume and test physical mouse and precision trackpad input, rapid reversals, slider focus, keyboard-only use and reduced motion. Check small and maximized windows at 100%, 125%, 150% and 200% scaling. Profile long sessions and large libraries on real hardware before making frame-rate claims.
 5. Installer creation, signing, clean-machine installation and packaged helper discovery are separate release work.

@@ -3,8 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { readdir, realpath, stat, open } from "node:fs/promises";
 import { basename, join, extname, relative, isAbsolute } from "node:path";
 import { createHash } from "node:crypto";
-import { inspect, natural } from "./archive.js";
-import type { Book, Folder } from "../shared.js";
+import { detectContainer, inspect, natural } from "./archive.js";
+import type { Folder } from "../shared.js";
 
 function id(path: string) {
   return createHash("sha256").update(path).digest("hex");
@@ -12,7 +12,6 @@ function id(path: string) {
 type Entry = {
   root: string;
   file: string;
-  format: Book["format"];
   version: string;
 };
 export class Library {
@@ -71,7 +70,7 @@ export class Library {
             if (format !== "cbz" && format !== "cbr" && format !== "pdf")
               continue;
             const key = id(file);
-            next.set(key, { root, file, format, version: "" });
+            next.set(key, { root, file, version: "" });
             folder.children.push({
               id: key,
               name: basename(file, ext),
@@ -112,7 +111,10 @@ export class Library {
     return { ...entry, size: info.size };
   }
   async open(key: string) {
-    const { file, format, size } = await this.resolve(key);
+    const { file, size } = await this.resolve(key);
+    const cached = this.manifests.get(key);
+    if (cached) return { count: cached.count };
+    const format = await detectContainer(file);
     if (format === "pdf") {
       if (size > 96 * 1024 ** 2) throw Error("PDF exceeds 96 MiB");
       const handle = await open(file, "r");
@@ -130,7 +132,7 @@ export class Library {
         await handle.close();
       }
     }
-    const archive = this.manifests.get(key) ?? (await inspect(file, format));
+    const archive = await inspect(file, format);
     if (this.manifests.size >= 32)
       this.manifests.delete(this.manifests.keys().next().value!);
     this.manifests.set(key, archive);

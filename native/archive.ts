@@ -21,24 +21,35 @@ export const natural = new Intl.Collator("en", {
   numeric: true,
   sensitivity: "base",
 }).compare;
-export async function inspect(file: string, format: "cbz" | "cbr") {
+// A comic's extension determines discovery, not the decoder. Never hand
+// arbitrary content to 7-Zip's automatic format detection.
+type ArchiveType = "zip" | "rar" | "rar5" | "7z";
+export async function detectContainer(
+  file: string,
+): Promise<ArchiveType | "pdf"> {
   const handle = await open(file, "r");
-  const signature = Buffer.alloc(8);
   try {
-    await handle.read(signature);
+    const header = Buffer.alloc(8);
+    const { bytesRead } = await handle.read(header);
+    const hex = header.toString("hex", 0, bytesRead);
+    if (hex.startsWith("504b0304") || hex.startsWith("504b0506")) return "zip";
+    if (hex.startsWith("526172211a0700")) return "rar";
+    if (hex === "526172211a070100") return "rar5";
+    if (hex.startsWith("377abcaf271c")) return "7z";
+    if (hex.startsWith("255044462d")) return "pdf";
+    if (bytesRead < 8)
+      throw Error("File is too short to be a book. Check the download.");
+    throw Error(
+      "Unrecognized book format (header " +
+        hex.toUpperCase() +
+        "). Expected ZIP, RAR, 7z or PDF.",
+    );
   } finally {
     await handle.close();
   }
-  const hex = signature.toString("hex");
-  const type = hex.startsWith("504b0304")
-    ? "zip"
-    : hex.startsWith("526172211a0700")
-      ? "rar"
-      : hex === "526172211a070100"
-        ? "rar5"
-        : null;
-  if (!type || (format === "cbz") !== (type === "zip"))
-    throw Error("Invalid archive signature");
+}
+
+export async function inspect(file: string, type: ArchiveType) {
   async function run(action: string, limit: number, extra: string[]) {
     try {
       const { stdout } = await execute(
