@@ -1,0 +1,114 @@
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  session,
+  protocol,
+  net,
+} from "electron";
+import { Worker } from "node:worker_threads";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "folio",
+    privileges: { standard: true, secure: true, supportFetchAPI: true },
+  },
+]);
+void app.whenReady().then(async () => {
+  const origin = "folio://local/";
+  const dist = join(app.getAppPath(), "dist");
+  protocol.handle("folio", (request) => {
+    const url = new URL(request.url);
+    if (
+      url.host !== "local" ||
+      !/^\/(index\.html|assets\/(?:(?:cmaps|iccs|standard_fonts|wasm)\/)?[\w.-]+)$/.test(
+        url.pathname,
+      )
+    )
+      return new Response(null, { status: 404 });
+    return net.fetch(pathToFileURL(join(dist, url.pathname)).href);
+  });
+  session.defaultSession.setPermissionRequestHandler(
+    (_contents, _permission, respond) => respond(false),
+  );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.webRequest.onBeforeRequest(({ url }, done) =>
+    done({ cancel: /^(https?|wss?|ftp):/i.test(url) }),
+  );
+
+  const worker = new Worker(new URL("./worker.js", import.meta.url), {
+    workerData: join(app.getPath("userData"), "library.sqlite"),
+  });
+  let serial = 0,
+    stopped = false;
+  const pending = new Map<
+    number,
+    { resolve: (value: unknown) => void; reject: (reason: Error) => void }
+  >();
+  worker.on("message", ({ serial, result, error }) => {
+    const job = pending.get(serial);
+    pending.delete(serial);
+    if (error) job?.reject(Error(error));
+    else job?.resolve(result);
+  });
+  worker.on("error", console.error);
+  worker.on("exit", () => {
+    stopped = true;
+    for (const job of pending.values())
+      job.reject(Error("Library stopped. Please restart Folio."));
+    pending.clear();
+  });
+  const win = new BrowserWindow({
+    width: 1152,
+    height: 800,
+    minWidth: 480,
+    minHeight: 400,
+    backgroundColor: "#111214",
+    autoHideMenuBar: true,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: join(dist, "native/preload.cjs"),
+    },
+  });
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (e) => e.preventDefault());
+  for (const action of ["library", "open", "page", "save"]) {
+    ipcMain.handle(action, async (event, key, index) => {
+      if (
+        event.senderFrame !== win.webContents.mainFrame ||
+        event.senderFrame?.url !== origin + "index.html"
+      )
+        throw Error("Invalid sender");
+      let paths: string[] = [];
+      if (action === "library") {
+        if (key === true)
+          paths = (
+            await dialog.showOpenDialog(win, {
+              properties: ["openDirectory", "multiSelections"],
+            })
+          ).filePaths;
+      } else if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
+        throw Error("Unknown title");
+      if (stopped || pending.size >= 32)
+        throw Error("Library unavailable. Please retry.");
+      return new Promise((resolve, reject) => {
+        pending.set(++serial, { resolve, reject });
+        worker.postMessage({
+          serial,
+          method: action === "library" ? "scan" : action,
+          paths,
+          key,
+          index,
+        });
+      });
+    });
+  }
+  app.on("window-all-closed", () => app.quit());
+  await win.loadURL(origin + "index.html");
+});

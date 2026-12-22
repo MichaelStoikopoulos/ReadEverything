@@ -1,0 +1,38 @@
+{
+  "name": "folio",
+  "private": true,
+  "version": "0.1.0",
+  "main": "dist/native/main.js",
+  "type": "module",
+  "dependencies": {
+    "7zip-bin-full": "^26.6.0",
+    "image-size": "^2.4.0",
+    "lucide-react": "^1.95.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^42.11.18",
+    "eslint": "^9.39.5",
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^7.3.8"
+  },
+  "scripts": {
+    "build": "vite build --base ./ && node assets.js && tsc -p tsconfig.native.json",
+    "start": "npm run build && electron .",
+    "check": "tsc --noEmit && eslint . && prettier --check native ui tests shared.ts",
+    "test": "tsx --test tests/core.test.ts",
+    "smoke": "npm run build && tsc && node dist/tests/smoke.js",
+    "fixtures": "tsx tests/generate.ts"
+  }
+}
