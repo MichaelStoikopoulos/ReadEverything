@@ -65,7 +65,8 @@ Checked items have evidence below. Combined items remain open when a component s
 | Core | npm test | 8 passed | Generated deflated CBZ, stored RAR4 and RAR5 with PNG pages, natural order, corrupt and unsafe cases, multiple roots, Unicode hierarchy, missing root, SQLite reopening, keys and synthetic gesture bursts. |
 | Desktop | xvfb-run -a npm run smoke | Passed | Real Electron with picker result supplied by Playwright. Four readable books including multipage PDF. Pixel order, navigation, reopen and unchanged original bytes. |
 | Extended desktop checks | tsc then xvfb-run -a node dist/tests/smoke.js | Passed | Cover stacks, breadcrumb traversal, 520×460 and 1280×800 library overflow checks, overlay geometry and hiding, slider keys, arrows, Space, Home/End, wheel, Escape and reduced motion. |
-| Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, Windows builds, compressed RAR, access-denied paths, physical trackpad, scaling, long-session performance and packaging. |
+| Solid CBR fix on Linux x64 | npm test, xvfb-run -a npm run smoke, npm run check | 11 core tests, desktop and static checks passed | Solid RAR4 and RAR5 covers, exact PNG bytes in natural order, navigation, reopen and unchanged originals. Verified separate errors for encrypted entries, encrypted headers and missing volumes. |
+| Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, Windows builds and compressed RAR on Windows, access-denied paths, physical trackpad, scaling, long-session performance and packaging. |
 
 ## Optional after core is polished
 - [ ] Subtle optional darkened cover-derived background.

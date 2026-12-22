@@ -38,7 +38,7 @@ try {
   await page.getByRole("navigation").getByText("Série 2").click();
   await page.locator(".tile").click();
   await page.waitForFunction(
-    () => document.querySelectorAll(".tile canvas").length === 4,
+    () => document.querySelectorAll(".tile canvas").length === 6,
   );
   await page.screenshot({
     path: join(profile, "library.png"),
@@ -55,7 +55,14 @@ try {
         .evaluate((el) => el.scrollWidth === el.clientWidth),
     );
   }
-  for (const title of ["Book 1", "Book 2", "Book 10", "Print"]) {
+  for (const title of [
+    "Book 1",
+    "Book 2",
+    "Book 4",
+    "Book 5",
+    "Book 10",
+    "Print",
+  ]) {
     console.log("Reading", title);
     const reduce = title === "Print";
     await page.emulateMedia({

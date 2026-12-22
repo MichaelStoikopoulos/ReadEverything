@@ -32,14 +32,14 @@ test("multiple roots, hierarchy, scope, missing files and restart", async () => 
   let lib = new Library(db);
   const [first, second] = await lib.scan([root, empty]);
   assert.equal(second.count, 0);
-  assert.equal(first.count, 5);
+  assert.equal(first.count, 7);
   const series = first.children[0];
   assert.ok("children" in series);
   const folder = series.children[0];
   assert.ok("children" in folder);
   assert.deepEqual(
     folder.children.map((b) => b.name),
-    ["Book 1", "Book 2", "Book 10", "Broken", "Print"],
+    ["Book 1", "Book 2", "Book 4", "Book 5", "Book 10", "Broken", "Print"],
   );
   const key = folder.children[0].id;
   assert.deepEqual(await lib.page(key, 1), images["2.png"]);
@@ -52,7 +52,7 @@ test("multiple roots, hierarchy, scope, missing files and restart", async () => 
   await writeFile(outside, files["Book 10.CbZ"]);
   if (process.platform !== "win32") {
     await symlink(outside, join(root, "link.cbz"));
-    assert.equal((await lib.scan())[0].count, 5);
+    assert.equal((await lib.scan())[0].count, 7);
   }
   await rename(root, root + "-moved");
   await assert.rejects(lib.open(key));
@@ -96,4 +96,16 @@ test("reject traversal, duplicate page names and empty comics", async () => {
     );
     await assert.rejects(inspect(file, "cbz"), /Unsafe|No readable/);
   }
+});
+
+test("protected and incomplete volumes have distinct errors", async () => {
+  for (const fixture of ["locked", "hidden"])
+    await assert.rejects(
+      inspect("tests/fixtures/" + fixture + ".cbr", "cbr"),
+      /password-protected/,
+    );
+  await assert.rejects(
+    inspect("tests/fixtures/partial.cbr", "cbr"),
+    /multiple volumes/,
+  );
 });

@@ -28,12 +28,12 @@ The current page is saved after it renders. Roots and zero-based positions live 
 | Extension | Exercised on Linux x64 |
 | --- | --- |
 | CBZ | Deflated ZIP with PNG pages stored in 10, 2, 1 order and read as 1, 2, 10 |
-| CBR | Genuine single-volume RAR4 and RAR5 with **stored** PNG entries, headers and CRCs generated in `tests/books.ts`. Renamed ZIP input is rejected. |
+| CBR | Single-volume RAR4 and RAR5 with both stored and solid-compressed PNG pages. Renamed ZIP input is rejected. |
 | PDF | Three-page vector PDF rendered through a bundled PDF.js worker |
 
-Compressed RAR still needs real fixtures on both platforms. Solid, encrypted and multipart archives are unsupported. JPEG, WebP and GIF are recognized but only PNG was exercised. Animated playback, raw ZIP/RAR extensions, EPUB, CB7 and CBT are outside this build. Complex PDFs, embedded fonts, very large files and damaged documents need broader testing.
+Encrypted and multipart archives are unsupported. Solid RAR files can be slower to seek because 7-Zip may need to decode earlier entries before returning the requested page. JPEG, WebP and GIF are recognized but only PNG was exercised. Animated playback, raw ZIP/RAR extensions, EPUB, CB7 and CBT are outside this build. Complex PDFs, embedded fonts, very large files and damaged documents need broader testing.
 
-- Archives are listed with native 7-Zip, then individual members are read to stdout without a shell or disk extraction. Limits include a 4 MiB listing, 10,000 entries, 32 MiB per image, 4 GiB total declared page bytes, 40 megapixels per image and 15 seconds per command. These checks do not provide full isolation against hostile decoders or concurrent filesystem changes.
+- Archives are listed with native 7-Zip, then individual members are read to stdout without a shell or disk extraction. Limits include a 4 MiB listing, 10,000 entries, 32 MiB per image, 4 GiB total declared member bytes, 40 megapixels per image and 15 seconds per command. These checks do not provide full isolation against hostile decoders or concurrent filesystem changes.
 - PDFs currently load into memory with a 96 MiB file limit. Pages render on demand. No PDF scripting, links or interactive forms. PDF.js worker, character maps, fonts, color profiles and decoder assets ship locally.
 - Single-page, fit-entire-page, left-to-right reading. No spreads, zoom, fullscreen, preview scrubbing or settings yet. Covers are generated near the viewport. The index is rescanned at launch. Disk thumbnails, grid virtualization, automatic watching, search and managing saved roots remain future work.
 
@@ -62,8 +62,8 @@ The check runs strict type checking, ESLint and Prettier. Core tests cover real 
 ### Windows acceptance still required
 
 1. Run the commands above on Windows x64. The workflow in `.github/workflows/windows.yml` automates install, checks, tests and the Electron smoke run when triggered. No Windows run has been observed.
-2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Book 1 is RAR4, Book 2 is RAR5, Book 10 is CBZ and Print is PDF. Expect red, green, blue in sequence. Broken should show a recoverable error.
-3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check encrypted, solid and multipart failures. Compare source hashes with PowerShell `Get-FileHash` before and after.
+2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 10 is CBZ and Print is PDF. Expect red, green, blue in sequence. Broken should show a recoverable error.
+3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check distinct encrypted and multipart errors. Compare source hashes with PowerShell `Get-FileHash` before and after.
 4. Disconnect the network, restart, verify exact resume and test physical mouse and precision trackpad input, rapid reversals, slider focus, keyboard-only use and reduced motion. Check small and maximized windows at 100%, 125%, 150% and 200% scaling. Profile long sessions and large libraries on real hardware before making frame-rate claims.
 5. Installer creation, signing, clean-machine installation and packaged helper discovery are separate release work.
 

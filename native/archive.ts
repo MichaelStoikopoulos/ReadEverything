@@ -4,6 +4,18 @@ import { open } from "node:fs/promises";
 import { path7z } from "7zip-bin-full";
 
 const execute = promisify(execFile);
+const locked =
+  "This comic is password-protected. Folio needs an unencrypted copy.";
+const multipart =
+  "This comic spans multiple volumes. Folio needs a single-volume copy.";
+function checkProtection(listing: string) {
+  if (
+    /^(Multivolume|Split Before|Split After) = \+$/m.test(listing) ||
+    /^ERROR = Missing volume/m.test(listing)
+  )
+    throw Error(multipart);
+  if (/^Encrypted = \+$/m.test(listing)) throw Error(locked);
+}
 const maxPage = 32 * 1024 ** 2;
 export const natural = new Intl.Collator("en", {
   numeric: true,
@@ -51,36 +63,57 @@ export async function inspect(file: string, format: "cbz" | "cbr") {
         },
       );
       return stdout;
-    } catch {
-      throw Error("Archive is damaged, locked or exceeds read limits");
+    } catch (reason) {
+      // A missing volume can produce a useful listing and a nonzero exit.
+      const failure = reason as {
+        stdout?: Buffer;
+        stderr?: Buffer;
+        killed?: boolean;
+      };
+      if (action === "l")
+        checkProtection(failure.stdout?.toString().replaceAll("\r", "") ?? "");
+      if (
+        /Cannot open encrypted archive|Wrong password/i.test(
+          failure.stderr?.toString() ?? "",
+        )
+      )
+        throw Error(locked);
+      if (failure.killed)
+        throw Error("Archive read timed out or exceeded the output limit.");
+      throw Error(
+        "Could not read the archive. Check that the download is complete.",
+      );
     }
   }
   const listing = (await run("l", 4 * 1024 ** 2, ["-slt"]))
     .toString()
     .replaceAll("\r", "");
-  const entries = listing.split("\n----------\n").at(-1)!.trim().split("\n\n");
+  checkProtection(listing);
+  // 7-Zip decodes preceding solid members internally and writes only the selected page.
+  // Count non-image members too, since they can be part of the same compression block.
+  const entries = listing
+    .split("\n----------\n")
+    .at(-1)!
+    .trim()
+    .split(/\n\n+(?=Path = )/);
   if (entries.length > 10000) throw Error("Too many archive entries");
   const names = new Set<string>();
   const pages: string[] = [];
   let total = 0;
   for (const entry of entries) {
     const path = /^Path = (.+)$/m.exec(entry)?.[1];
-    if (
-      !path ||
-      /^(Encrypted|Split Before|Split After|Solid) = \+$/m.test(entry)
-    )
-      throw Error("Encrypted, solid or split archive");
+    if (!path) throw Error("Unreadable archive listing");
+    const size = Number(/^Size = (\d+)$/m.exec(entry)?.[1]);
+    total += size;
+    if (!Number.isSafeInteger(size) || total > 4 * 1024 ** 3)
+      throw Error("Invalid archive size or over the 4 GiB limit");
     if (
       !/\.(jpe?g|webp|gif|png)$/i.test(path) ||
       /(^|[\\/])(__MACOSX[\\/]|\._)/.test(path)
     )
       continue;
-    const size = Number(/^Size = (\d+)$/m.exec(entry)?.[1]);
-    total += size;
     if (
-      !Number.isSafeInteger(size) ||
       size > maxPage ||
-      total > 4 * 1024 ** 3 ||
       names.has(path.toLowerCase()) ||
       /^[\\/@-]|:|(^|[\\/])\.\.([\\/]|$)|[\x00-\x1f]/.test(path) ||
       /^(Symbolic Link|Hard Link) = .+$/m.test(entry)

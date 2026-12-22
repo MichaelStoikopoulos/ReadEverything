@@ -1,7 +1,7 @@
 import { crc32, deflateSync } from "node:zlib";
 import { zipSync } from "fflate";
 import { PDFDocument, rgb } from "pdf-lib";
-import { mkdir, writeFile, mkdtemp } from "node:fs/promises";
+import { readFile, mkdir, writeFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -110,6 +110,8 @@ export async function books() {
   for (const color of [rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1)])
     pdf.addPage([200, 300]).drawRectangle({ width: 200, height: 300, color });
   const files: Record<string, Uint8Array> = {
+    "Book 4.cbr": await readFile("tests/fixtures/solid4.cbr"),
+    "Book 5.cbr": await readFile("tests/fixtures/solid5.cbr"),
     "Book 10.CbZ": zipSync(images),
     "Book 2.CBR": rar5(),
     "Book 1.cbr": rar4(),
