@@ -1,0 +1,138 @@
+import { _electron } from "playwright";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { readFile, mkdtemp } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { books } from "./books.js";
+
+const { root, dir, files } = await books();
+const profile = await mkdtemp(join(tmpdir(), "folio-test-"));
+const args = [".", "--user-data-dir=" + profile];
+const app = await _electron.launch({ args, timeout: 15000 });
+try {
+  const page = await app.firstWindow();
+  page.setDefaultTimeout(7500);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") console.error(m.text());
+  });
+  // Substitute only the OS picker result. No test hooks in the shipped app.
+  await app.evaluate(({ dialog }, folder) => {
+    Object.assign(dialog, {
+      showOpenDialog: async () => ({ canceled: false, filePaths: [folder] }),
+    });
+  }, root);
+  await page.getByText("Choose folder").waitFor();
+  await page.screenshot({
+    path: join(profile, "start.png"),
+    animations: "disabled",
+  });
+  console.log(profile);
+  await page.getByText("Choose folder").click();
+  await page.locator(".stack canvas").first().waitFor();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".stack canvas").length === 3,
+  );
+  for (let n = 0; n < 3; n++) await page.locator(".tile").click();
+  await page.getByRole("navigation").getByText("Série 2").click();
+  await page.locator(".tile").click();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".tile canvas").length === 4,
+  );
+  await page.screenshot({
+    path: join(profile, "library.png"),
+    animations: "disabled",
+  });
+  for (const [width, height] of [
+    [520, 460],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(
+      await page
+        .locator(".shelf")
+        .evaluate((el) => el.scrollWidth === el.clientWidth),
+    );
+  }
+  for (const title of ["Book 1", "Book 2", "Book 10", "Print"]) {
+    console.log("Reading", title);
+    const reduce = title === "Print";
+    await page.emulateMedia({
+      reducedMotion: reduce ? "reduce" : "no-preference",
+    });
+    await page.getByText(title, { exact: true }).click();
+    const color = async (channel: number) =>
+      page.waitForFunction((c) => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+          ".surface canvas:last-child",
+        );
+        return (
+          canvas &&
+          canvas.getContext("2d")!.getImageData(5, 5, 1, 1).data[c] > 150
+        );
+      }, channel);
+    await color(0);
+    await page.keyboard.press("ArrowRight");
+    await color(1);
+    if (reduce)
+      assert.equal(
+        await page
+          .locator(".surface")
+          .evaluate((node) => node.getAnimations({ subtree: true }).length),
+        0,
+      );
+    const box = await page.locator(".surface").boundingBox();
+    await page.locator(".surface").click();
+    assert.deepEqual(await page.locator(".surface").boundingBox(), box);
+    await page.getByText("2 / 3").waitFor();
+    await page.screenshot({
+      path: join(profile, "reader.png"),
+      animations: "disabled",
+    });
+    await page.locator(".surface").click();
+    await page.waitForFunction(() => {
+      const bars = document.querySelector<HTMLElement>(".bars");
+      return bars?.inert && getComputedStyle(bars).opacity === "0";
+    });
+    await page.locator(".surface").click();
+    const slider = page.getByRole("slider", { name: "Page", exact: true });
+    await slider.press("Home");
+    await color(0);
+    await slider.press("ArrowRight");
+    await color(1);
+    await page.getByLabel("Next page").click();
+    await color(2);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.getByText(title, { exact: true }).click();
+    await color(2);
+    await page.keyboard.press("Home");
+    await color(0);
+    await page.keyboard.press("End");
+    await color(2);
+    await page.keyboard.press("Shift+Space");
+    await color(1);
+    await page.keyboard.press("Space");
+    await color(2);
+    await page.keyboard.press("Home");
+    await color(0);
+    await page.mouse.move(300, 300);
+    await page.mouse.wheel(0, 100);
+    await color(1);
+    await page.waitForTimeout(200);
+    await page.mouse.wheel(0, -100);
+    await color(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
+  await page.getByText("Broken", { exact: true }).click();
+  await page.getByRole("alert").waitFor();
+  await page.getByLabel("Back to library").click();
+  for (const [name, data] of Object.entries(files))
+    assert.deepEqual(await readFile(join(dir, name)), Buffer.from(data));
+  assert.deepEqual(errors, []);
+  console.log("Desktop smoke passed");
+} finally {
+  await app.close();
+}
