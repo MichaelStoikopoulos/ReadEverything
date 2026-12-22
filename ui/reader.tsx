@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
 import type { Book } from "../shared.js";
-import { openBook, type Pages } from "./document.js";
+import { openBook, readError, type Pages } from "./document.js";
 import { gesture, move } from "./navigation.js";
 
 // Keep one decode in flight. A newer target replaces queued turns immediately.
@@ -9,14 +9,14 @@ function stage(
   node: HTMLElement,
   pages: Pages,
   shown: (page: number) => void,
-  failed: () => void,
+  failed: (message: string) => void,
 ) {
   let active = true,
     busy = false,
     target = -1,
     current = -1;
   const cache = new Map<number, HTMLCanvasElement>();
-  const broken = new Set<number>();
+  const broken = new Map<number, string>();
   function display(canvas: HTMLCanvasElement, index: number) {
     const old = node.lastElementChild;
     const direction = Math.sign(index - current);
@@ -49,7 +49,7 @@ function stage(
     if (target !== current && cache.has(target))
       display(cache.get(target)!, target);
     if (broken.has(target)) {
-      failed();
+      failed(broken.get(target)!);
       return;
     }
     if (busy) return;
@@ -67,8 +67,8 @@ function stage(
         ),
       );
       cache.set(index, await pages.render(index, edge));
-    } catch {
-      broken.add(index);
+    } catch (reason) {
+      broken.set(index, "Page " + (index + 1) + ": " + readError(reason));
     } finally {
       busy = false;
       void pump();
@@ -120,20 +120,13 @@ export function Reader({
 
             void window.folio.save(book.id, index).catch(() => warn(true));
           },
-          () =>
-            setError(
-              "Page unavailable. Try another page or rescan the folder.",
-            ),
+          setError,
         );
         seek(Math.min(book.position, pages.count - 1));
         setCount(pages.count);
       })
       .catch((reason) => {
-        if (alive)
-          setError(
-            "Cannot open this book. " +
-              String(reason.message).split("Error: ").pop(),
-          );
+        if (alive) setError("Cannot open this book. " + readError(reason));
       });
     return () => {
       alive = false;

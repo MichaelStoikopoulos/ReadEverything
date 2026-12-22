@@ -1,3 +1,4 @@
+import pkg from "../package.json" with { type: "json" };
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -16,7 +17,7 @@ import "./style.css";
 
 function Cover({ book }: { book: Book }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState("");
   useEffect(() => {
     const node = ref.current!;
     let cancel: (() => void) | undefined;
@@ -27,10 +28,10 @@ function Cover({ book }: { book: Book }) {
           node.querySelector("canvas")?.remove();
           return;
         }
-        setFailed(false);
-        cancel = thumbnail(book, (canvas) => {
+        setFailure("");
+        cancel = thumbnail(book, (canvas, error) => {
           if (canvas) node.replaceChildren(canvas);
-          else setFailed(true);
+          else setFailure(error ?? "Cover unavailable");
         });
       },
       { rootMargin: "240px" },
@@ -42,8 +43,8 @@ function Cover({ book }: { book: Book }) {
     };
   }, [book]);
   return (
-    <span ref={ref} className="cover">
-      {failed && <ImageOff aria-label="Cover unavailable" />}
+    <span ref={ref} className="cover" title={failure || undefined}>
+      {failure && <ImageOff aria-label={failure} />}
     </span>
   );
 }
@@ -174,6 +175,7 @@ function App() {
               />
             </svg>
             <h1>Folio</h1>
+            <small>v{pkg.version}</small>
             <p>
               Choose a folder to start your library.
               <br />
@@ -187,6 +189,7 @@ function App() {
             <header>
               <LibraryBig size={21} />
               <b>Folio</b>
+              <small>v{pkg.version}</small>
               <div className="space" />
               {busy && <small role="status">Scanning…</small>}
               <button

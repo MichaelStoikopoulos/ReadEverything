@@ -1,6 +1,11 @@
 import type { Book } from "../shared.js";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
+export function readError(reason: unknown) {
+  const message = reason instanceof Error ? reason.message : String(reason);
+  return message.split("Error: ").pop()?.trim() || "Unable to read this file.";
+}
+
 export interface Pages {
   count: number;
   render(index: number, edge: number): Promise<HTMLCanvasElement>;
@@ -95,7 +100,7 @@ function pump() {
 }
 export function thumbnail(
   book: Book,
-  done: (canvas?: HTMLCanvasElement) => void,
+  done: (canvas?: HTMLCanvasElement, error?: string) => void,
 ) {
   let active = true;
   async function work() {
@@ -105,8 +110,8 @@ export function thumbnail(
       if (!active) return;
       const canvas = await pages.render(0, 480);
       if (active) done(canvas);
-    } catch {
-      if (active) done();
+    } catch (reason) {
+      if (active) done(undefined, readError(reason));
     } finally {
       pages?.close();
     }

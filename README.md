@@ -2,6 +2,12 @@
 
 An offline desktop reader for local comics and PDFs. This development build covers the first reading workflow. There is no installer yet.
 
+## Windows quick start and updates
+
+Install Node.js 24 LTS. Close every Folio window, extract the latest ZIP into a **new folder**, then double-click **Start Folio.cmd** beside `package.json`. Leave the terminal open while reading. The launcher installs dependencies on first use and runs `npm start` from its own directory each time.
+
+Check for **v0.1.1** beside Folio in the library. GitHub updates do not change previously extracted copies. The message “Encrypted, solid or split archive” identifies the older reader. If a cover still fails, hover over it for the reason or open the comic to see the error. Your saved library and positions live outside the extracted folder.
+
 ## Run from source
 
 Use Node.js 24 LTS (tested with 24.22.3), npm and a graphical desktop. On Windows start with x64 Windows 10 or 11 and run these commands in PowerShell at the repository root. No separately installed RAR utility, Rust toolchain or web server is required.

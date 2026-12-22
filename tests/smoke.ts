@@ -23,6 +23,8 @@ try {
       showOpenDialog: async () => ({ canceled: false, filePaths: [folder] }),
     });
   }, root);
+  const { version } = JSON.parse(await readFile("package.json", "utf8"));
+  await page.getByText("v" + version, { exact: true }).waitFor();
   await page.getByText("Choose folder").waitFor();
   await page.screenshot({
     path: join(profile, "start.png"),
@@ -133,8 +135,13 @@ try {
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "detached" });
   }
+  await page.getByText("v" + version, { exact: true }).waitFor();
+  await page.getByTitle("Invalid archive signature", { exact: true }).waitFor();
   await page.getByText("Broken", { exact: true }).click();
-  await page.getByRole("alert").waitFor();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "Invalid archive signature" })
+    .waitFor();
   await page.getByLabel("Back to library").click();
   for (const [name, data] of Object.entries(files))
     assert.deepEqual(await readFile(join(dir, name)), Buffer.from(data));
