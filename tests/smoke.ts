@@ -52,6 +52,14 @@ try {
       .locator(".tile")
       .filter({ has: page.getByText(name.slice(0, -4), { exact: true }) });
     await tile.scrollIntoViewIfNeeded();
+    await tile.locator("canvas, .cover[title]").first().waitFor();
+    assert.equal(
+      await tile.locator(".cover").first().getAttribute("title"),
+      null,
+      name +
+        " cover failed: " +
+        (await tile.locator(".cover").first().getAttribute("title")),
+    );
     await tile.locator("canvas").waitFor();
   }
   await page.locator(".shelf").evaluate((el) => el.scrollTo(0, 0));

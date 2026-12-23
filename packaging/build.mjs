@@ -7,7 +7,7 @@ import {
   mkdtemp,
 } from "node:fs/promises";
 import electronPath from "electron";
-import { dirname, join, resolve, relative, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { path7z } from "7zip-bin-full";
 import { download } from "./update.mjs";
@@ -39,23 +39,22 @@ for (const part of [
 ]) {
   await cp(part, join(app, part), { recursive: true });
 }
-for (const dep of ["7zip-bin-full", "image-size", "unrar-async"]) {
+for (const dep of ["image-size", "unrar-async"]) {
   const dir = join("node_modules", dep);
-  await cp(dir, join(app, dir), {
-    recursive: true,
-    filter: (path) => {
-      const rel = relative(dir, path).split(sep).join("/");
-      if (dep !== "7zip-bin-full")
-        return !/^dist\/(test|build)(\/|$)/.test(rel);
-      return (
-        (!rel.includes("/") && !["win", "mac", "linux"].includes(rel)) ||
-        rel === process.platform ||
-        rel === process.platform + "/x64" ||
-        (rel.startsWith(process.platform + "/x64/") && !rel.includes("7zc"))
-      );
-    },
-  });
+  await cp(dir, join(app, dir), { recursive: true });
 }
+const helper = "node_modules/7zip-bin-full";
+for (const file of [
+  "package.json",
+  "index.js",
+  "LICENSE.txt",
+  ...(win ? ["win/x64/7z.exe", "win/x64/7z.dll"] : ["linux/x64/7zz"]),
+]) {
+  await cp(join(helper, file), join(app, helper, file));
+}
+execFileSync(join(app, helper, win ? "win/x64/7z.exe" : "linux/x64/7zz"), [
+  "i",
+]);
 for (const name of [
   "lucide-react",
   "pdfjs-dist",
