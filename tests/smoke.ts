@@ -1,3 +1,5 @@
+import { readerChecks } from "./reader.js";
+import { png } from "./books.js";
 import { _electron } from "playwright";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -9,6 +11,14 @@ import { books, images, largePdf } from "./books.js";
 
 const { root, dir, files } = await books();
 await largePdf(join(dir, "Large.pdf"));
+files["Spreads.cbz"] = zipSync({
+  "1.png": images["1.png"],
+  "2.png": images["2.png"],
+  "3.png": png([25, 80, 150], 220),
+  "4.png": images["10.png"],
+  "5.png": images["1.png"],
+});
+await writeFile(join(dir, "Spreads.cbz"), files["Spreads.cbz"]);
 files["Damaged.cbz"] = zipSync({ ...images, "1.png": Buffer.from("broken") });
 await writeFile(join(dir, "Damaged.cbz"), files["Damaged.cbz"]);
 const profile = await mkdtemp(join(tmpdir(), "folio-test-"));
@@ -32,6 +42,13 @@ try {
   const { version } = JSON.parse(await readFile("package.json", "utf8"));
   await page.getByText("v" + version, { exact: true }).waitFor();
   await page.getByText("Choose folder").waitFor();
+  // Let the compositor present the first frame before capture on Xvfb.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   await page.screenshot({
     path: join(profile, "start.png"),
     animations: "disabled",
@@ -100,7 +117,7 @@ try {
     const color = async (channel: number) =>
       page.waitForFunction((c) => {
         const canvas = document.querySelector<HTMLCanvasElement>(
-          ".surface canvas:last-child",
+          ".surface .sheet:last-child canvas:last-child",
         );
         return (
           canvas &&
@@ -167,6 +184,7 @@ try {
       exact: true,
     })
     .waitFor();
+  await readerChecks(page);
   await page.getByText("Damaged", { exact: true }).click();
   await page.getByRole("alert").filter({ hasText: "Page 1" }).waitFor();
   await page.keyboard.press("ArrowRight");

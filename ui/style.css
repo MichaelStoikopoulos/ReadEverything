@@ -245,7 +245,7 @@ strong svg {
 }
 .reader,
 .surface,
-.surface canvas,
+.sheet,
 .bars {
   position: absolute;
   inset: 0;
@@ -257,7 +257,7 @@ strong svg {
   background: black;
   outline: 0;
 }
-.surface canvas {
+.sheet {
   object-fit: contain;
   pointer-events: none;
   background: black;
@@ -315,5 +315,130 @@ footer small {
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+.sheet {
+  scrollbar-width: none;
+}
+.paper {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+.paper canvas {
+  flex: none;
+  display: block;
+}
+.pan {
+  cursor: grab;
+}
+.pan:active {
+  cursor: grabbing;
+}
+.idle .surface {
+  cursor: none;
+}
+.bars header {
+  gap: 4px;
+}
+.bars strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0 10px;
+}
+.bars button svg {
+  width: 19px;
+  height: 19px;
+}
+.bars button[aria-pressed="true"],
+.bars button[aria-expanded="true"] {
+  background: #263444;
+  color: var(--blue);
+}
+.options {
+  position: absolute;
+  right: 14px;
+  top: 64px;
+  width: min(320px, 95vw);
+  padding: 12px 18px;
+  pointer-events: auto;
+  background: #181a1efc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 38px #0007;
+  max-height: calc(100% - 128px);
+  overflow: auto;
+}
+.options label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  font-size: 13px;
+}
+.options span {
+  min-width: 46px;
+  color: var(--muted);
+  text-align: right;
+}
+.options select {
+  font: inherit;
+  color: inherit;
+  background: #26292e;
+  border: 1px solid #3c4249;
+  border-radius: 5px;
+  padding: 5px;
+  width: 150px;
+}
+.options button {
+  width: 100%;
+  margin-top: 8px;
+  color: var(--blue);
+  font-size: 13px;
+}
+.timeline {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.timeline input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: 32px;
+}
+.preview {
+  position: absolute;
+  bottom: 54px;
+  transform: translateX(-50%);
+  background: #191c20;
+  padding: 8px;
+  border-radius: 8px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 6px 24px #0008;
+  font-size: 12px;
+}
+.preview span {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 150px;
+  margin-bottom: 6px;
+  background: black;
+  color: var(--muted);
+}
+.preview canvas {
+  max-width: 120px;
+  max-height: 150px;
+}
+@media (max-width: 600px) {
+  .bars footer,
+  .bars header {
+    padding: 0 8px;
+    gap: 4px;
   }
 }

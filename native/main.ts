@@ -31,10 +31,6 @@ void app.whenReady().then(async () => {
       return new Response(null, { status: 404 });
     return net.fetch(pathToFileURL(join(dist, url.pathname)).href);
   });
-  session.defaultSession.setPermissionRequestHandler(
-    (_contents, _permission, respond) => respond(false),
-  );
-  session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.webRequest.onBeforeRequest(({ url }, done) =>
     done({ cancel: /^(https?|wss?|ftp):/i.test(url) }),
   );
@@ -75,6 +71,22 @@ void app.whenReady().then(async () => {
       preload: join(dist, "native/preload.cjs"),
     },
   });
+  const readerUrl = origin + "index.html";
+  session.defaultSession.setPermissionRequestHandler(
+    (contents, permission, respond, details) =>
+      respond(
+        permission === "fullscreen" &&
+          contents === win.webContents &&
+          details.isMainFrame &&
+          contents.getURL() === readerUrl,
+      ),
+  );
+  session.defaultSession.setPermissionCheckHandler(
+    (contents, permission) =>
+      permission === "fullscreen" &&
+      contents === win.webContents &&
+      contents.getURL() === readerUrl,
+  );
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());

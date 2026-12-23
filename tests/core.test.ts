@@ -186,3 +186,59 @@ test("versioned PDF ranges and cached covers survive restart and reject stale re
   assert.equal((await lib.cover(id)).data, undefined);
   lib.close();
 });
+
+import { pair, spread, step, geometry, defaults } from "../ui/layout.js";
+test("pairing preserves exact anchors, odd tails, covers, landscape and reverse traversal", () => {
+  for (const layout of [
+    "Single",
+    "Double",
+    "Separate cover",
+    "Automatic",
+  ] as const) {
+    for (let count = 1; count < 14; count++) {
+      const visible = (i: number) =>
+        spread(pair(i, count, layout, 1400, 800), i, (p) => p === 3 || p === 8);
+      for (const dir of [1, -1]) {
+        let i = dir === 1 ? 0 : count - 1;
+        const seen: number[] = [];
+        for (let turns = 0; turns < count; turns++) {
+          const group = visible(i);
+          assert.ok(group.includes(i));
+          if (group.includes(3) || group.includes(8))
+            assert.equal(group.length, 1);
+          seen.push(...group);
+          const next = step(group, count, dir);
+          if (group.includes(next)) break;
+          i = next;
+        }
+        assert.deepEqual(
+          seen.sort((a, b) => a - b),
+          Array.from({ length: count }, (_, i) => i),
+        );
+      }
+    }
+  }
+  assert.deepEqual(pair(0, 5, "Separate cover", 1200, 800), [0]);
+  assert.deepEqual(pair(2, 5, "Automatic", 1200, 800), [1, 2]);
+  assert.deepEqual(pair(2, 5, "Automatic", 700, 800), [2]);
+  assert.deepEqual(pair(4, 5, "Double", 1200, 800), [4]);
+});
+test("fit preserves aspect ratios, gap and margins", () => {
+  const sizes = [
+    { width: 100, height: 200 },
+    { width: 300, height: 400 },
+  ];
+  const view = { width: 540, height: 430 };
+  const g = geometry(sizes, view, { ...defaults, gap: 20, margin: 10 });
+  assert.equal(g.width, 520);
+  assert.equal(g.height, 400);
+  assert.equal(g.pages[0].width, 200);
+  assert.deepEqual(
+    geometry(sizes, view, { ...defaults, fit: "Original" }).pages,
+    sizes,
+  );
+  assert.equal(
+    geometry(sizes, view, { ...defaults, fit: "Custom", zoom: 200 }).height,
+    800,
+  );
+});

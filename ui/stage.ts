@@ -1,0 +1,191 @@
+import { readError, type Pages } from "./document.js";
+import {
+  pair,
+  spread,
+  step,
+  geometry,
+  defaults,
+  type Settings,
+} from "./layout.js";
+
+// Keep the displayed frame intact until every member of its replacement is ready.
+export function stage(
+  node: HTMLElement,
+  pages: Pages,
+  shown: (index: number, group: number[]) => void,
+  failed: (message: string) => void,
+) {
+  let active = true,
+    busy = false,
+    target = -1,
+    current = -1,
+    hint = 1,
+    dirty = true;
+  let settings = defaults;
+  const cache = new Map<number, HTMLCanvasElement>(),
+    broken = new Map<number, string>();
+  const solo = new Set<number>();
+  const pending: number[] = [];
+  const slots = (i: number) =>
+    pair(i, pages.count, settings.layout, node.clientWidth, node.clientHeight);
+  const group = (i: number) => spread(slots(i), i, (p) => solo.has(p));
+  const known = (i: number) => cache.has(i) || broken.has(i);
+  function paint(indices: number[]) {
+    const previous = node.lastElementChild;
+    const order = settings.rtl ? [...indices].reverse() : indices;
+    const canvases = order.map((i) => cache.get(i)!);
+    const view = { width: node.clientWidth, height: node.clientHeight };
+    const box = geometry(
+      canvases.map((c) => ({
+        width: Number(c.dataset.width),
+        height: Number(c.dataset.height),
+      })),
+      view,
+      settings,
+    );
+    const frame = document.createElement("div");
+    frame.className = "sheet";
+    const row = document.createElement("div");
+    row.className = "paper";
+    const spare = Math.max(0, view.width - box.width - 2 * settings.margin);
+    const offset =
+      settings.align === "Left"
+        ? 0
+        : settings.align === "Right"
+          ? spare
+          : spare / 2;
+    Object.assign(row.style, {
+      gap: box.gap + "px",
+      padding: settings.margin + "px",
+      marginLeft: offset + "px",
+      minHeight: "100%",
+    });
+    const overlap = canvases.some((c) => previous?.contains(c));
+    canvases.forEach((canvas, i) => {
+      canvas.style.width = box.pages[i].width + "px";
+      canvas.style.height = box.pages[i].height + "px";
+      row.append(canvas);
+    });
+    frame.append(row);
+    for (const a of node.getAnimations({ subtree: true })) a.cancel();
+    node.replaceChildren(frame);
+    const overflow = frame.scrollWidth - frame.clientWidth;
+    frame.scrollLeft =
+      settings.align === "Center"
+        ? overflow / 2
+        : settings.align === "Right"
+          ? overflow
+          : 0;
+    node.classList.toggle(
+      "pan",
+      overflow > 0 || frame.scrollHeight > frame.clientHeight,
+    );
+    if (
+      previous &&
+      current !== target &&
+      !overlap &&
+      settings.animate &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      node.prepend(previous);
+      const d = Math.sign(target - current) * (settings.rtl ? -1 : 1);
+      const timing = { duration: 180, easing: "cubic-bezier(.22,.68,.26,1)" };
+      const at = (x: number) => ({ transform: "translateX(" + x * 100 + "%)" });
+      frame.animate([at(d), at(0)], timing);
+      const leaving = previous.animate([at(0), at(-d)], timing);
+      leaving.onfinish = () => previous.remove();
+    }
+    current = target;
+    dirty = false;
+    shown(current, indices);
+  }
+  async function decode(index: number) {
+    busy = true;
+    try {
+      const edge = Math.min(
+        3072,
+        Math.max(
+          1800,
+          Math.ceil(Math.max(innerWidth, innerHeight) * devicePixelRatio),
+        ),
+      );
+      const canvas = await pages.render(index, edge);
+      if (active) {
+        canvas.dataset.index = String(index);
+        if (Number(canvas.dataset.width) > Number(canvas.dataset.height))
+          solo.add(index);
+        cache.set(index, canvas);
+      }
+    } catch (e) {
+      solo.add(index);
+      broken.set(
+        index,
+        "Page " + (index + 1) + ": " + readError(e) + " Try another page.",
+      );
+    } finally {
+      busy = false;
+      pump();
+    }
+  }
+  function pump() {
+    if (!active || target < 0) return;
+    // Resolve any unknown pair before stepping across it. Coalesce queued turns.
+    while (pending.length) {
+      const indices = group(target);
+      if (indices.length === 2 && !indices.every(known)) break;
+      const next = step(indices, pages.count, pending.shift()!);
+      if (!indices.includes(next)) {
+        target = next;
+        dirty = true;
+      }
+    }
+    const indices = group(target);
+    const neighbors = [indices.at(-1)! + 1, indices[0] - 1];
+    if (hint < 0) neighbors.reverse();
+    const wanted = [
+      target,
+      ...indices,
+      ...neighbors.filter((i) => i >= 0 && i < pages.count).flatMap(slots),
+    ];
+    for (const i of cache.keys()) if (!wanted.includes(i)) cache.delete(i);
+    if (dirty && indices.every(known)) {
+      if (broken.has(target)) {
+        failed(broken.get(target)!);
+        dirty = false;
+      } else paint(indices);
+    }
+    const next = wanted.find((i) => !known(i));
+    if (next !== undefined && !busy) void decode(next);
+  }
+  function resize() {
+    dirty = true;
+    pump();
+  }
+  window.addEventListener("resize", resize);
+  return {
+    position: () => current,
+    configure(s: Settings) {
+      settings = s;
+      resize();
+    },
+    seek(i: number) {
+      pending.length = 0;
+      hint = i >= target ? 1 : -1;
+      target = i;
+      dirty = true;
+      pump();
+    },
+    turn(delta: number) {
+      if (target < 0) return;
+      hint = delta;
+      pending.push(delta);
+      pump();
+    },
+    close() {
+      active = false;
+      window.removeEventListener("resize", resize);
+      cache.clear();
+      pages.close();
+    },
+  };
+}

@@ -16,18 +16,18 @@ function vint(n: number): Buffer {
     ? Buffer.from([n])
     : Buffer.concat([Buffer.from([n | 128]), vint(n >>> 7)]);
 }
-function png(color: number[]) {
+export function png(color: number[], width = 80) {
   const be = (n: number) => int(n).reverse();
   function chunk(name: string, data = Buffer.alloc(0) as Buffer) {
     const body = Buffer.concat([Buffer.from(name), data]);
     return Buffer.concat([be(data.length), body, be(crc32(body))]);
   }
-  const row = Buffer.from([0, ...Array(80).fill(color).flat()]);
+  const row = Buffer.from([0, ...Array(width).fill(color).flat()]);
   return Buffer.concat([
     Buffer.from("89504e470d0a1a0a", "hex"),
     chunk(
       "IHDR",
-      Buffer.concat([be(80), be(120), Buffer.from([8, 2, 0, 0, 0])]),
+      Buffer.concat([be(width), be(120), Buffer.from([8, 2, 0, 0, 0])]),
     ),
     chunk("IDAT", deflateSync(Buffer.concat(Array(120).fill(row)))),
     chunk("IEND"),

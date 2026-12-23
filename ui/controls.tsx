@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from "react";
+import type { Pages } from "./document.js";
+import { defaults, type Settings } from "./layout.js";
+
+export function Options({
+  s,
+  change,
+}: {
+  s: Settings;
+  change: (s: Settings) => void;
+}) {
+  return (
+    <section className="options" aria-label="Reading settings">
+      <label>
+        Layout
+        <select
+          aria-label="Layout"
+          value={s.layout}
+          onChange={(e) =>
+            change({ ...s, layout: e.target.value as Settings["layout"] })
+          }
+        >
+          {["Single", "Double", "Separate cover", "Automatic"].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Fit
+        <select
+          aria-label="Fit"
+          value={s.fit}
+          onChange={(e) =>
+            change({ ...s, fit: e.target.value as Settings["fit"] })
+          }
+        >
+          {["Whole page", "Height", "Width", "Original", "Custom"].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Zoom
+        <input
+          type="range"
+          min="25"
+          max="400"
+          step="5"
+          value={s.zoom}
+          onChange={(e) =>
+            change({ ...s, fit: "Custom", zoom: +e.target.value })
+          }
+        />
+        <span>{s.zoom}%</span>
+      </label>
+      <label>
+        Alignment
+        <select
+          value={s.align}
+          onChange={(e) =>
+            change({ ...s, align: e.target.value as Settings["align"] })
+          }
+        >
+          {["Left", "Center", "Right"].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
+      {(["margin", "gap"] as const).map((key) => (
+        <label key={key}>
+          {key === "gap" ? "Page gap" : "Margins"}
+          <input
+            type="range"
+            min="0"
+            max={key === "gap" ? 64 : 80}
+            value={s[key]}
+            onChange={(e) => change({ ...s, [key]: +e.target.value })}
+          />
+          <span>{s[key]} px</span>
+        </label>
+      ))}
+      <label>
+        Animate turns
+        <input
+          type="checkbox"
+          checked={s.animate}
+          onChange={(e) => change({ ...s, animate: e.target.checked })}
+        />
+      </label>
+      <button onClick={() => change(defaults)}>Reset reading settings</button>
+    </section>
+  );
+}
+
+export function Progress({
+  pages,
+  index,
+  seek,
+}: {
+  pages: Pages;
+  index: number;
+  seek: (i: number) => void;
+}) {
+  const [hover, preview] = useState<number | null>(null);
+  const [drag, scrub] = useState<number | null>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
+  const busy = useRef(false);
+  const at = drag ?? hover;
+  useEffect(() => {
+    const node = thumb.current;
+    if (!node || at === null) return;
+    node.replaceChildren();
+    let live = true;
+    async function render() {
+      if (!live || at === null || !node) return;
+      if (busy.current) {
+        timer = setTimeout(render, 60);
+        return;
+      }
+      busy.current = true;
+      try {
+        const canvas = await pages.render(at, 240);
+        if (live) node.replaceChildren(canvas);
+      } catch {
+        if (live) node.textContent = "Unavailable";
+      } finally {
+        busy.current = false;
+      }
+    }
+    let timer = setTimeout(render, 80);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [at, pages]);
+  return (
+    <div className="timeline">
+      {at !== null && (
+        <div
+          className="preview"
+          style={{
+            left:
+              "clamp(0px," +
+              (100 * at) / Math.max(1, pages.count - 1) +
+              "%,100%)",
+          }}
+        >
+          <span ref={thumb} />
+          Page {at + 1}
+        </div>
+      )}
+      <input
+        aria-label="Page"
+        type="range"
+        min={1}
+        max={pages.count}
+        value={(drag ?? index) + 1}
+        onPointerMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          preview(
+            Math.round(
+              Math.min(
+                1,
+                Math.max(
+                  0,
+                  (e.clientX - box.left - 8) / Math.max(1, box.width - 16),
+                ),
+              ) *
+                (pages.count - 1),
+            ),
+          );
+        }}
+        onPointerLeave={() => preview(null)}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          scrub(index);
+        }}
+        onPointerCancel={() => {
+          scrub(null);
+          preview(null);
+        }}
+        onPointerUp={(e) => {
+          seek(+e.currentTarget.value - 1);
+          scrub(null);
+          preview(null);
+        }}
+        onChange={(e) => {
+          const i = +e.target.value - 1;
+          if (drag !== null) scrub(i);
+          else seek(i);
+        }}
+      />
+    </div>
+  );
+}

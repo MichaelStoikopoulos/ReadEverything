@@ -14,6 +14,8 @@ export interface Pages {
 
 function dimensions(width: number, height: number, edge: number) {
   const canvas = document.createElement("canvas");
+  canvas.dataset.width = String(width);
+  canvas.dataset.height = String(height);
   const scale = edge / Math.max(width, height);
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));

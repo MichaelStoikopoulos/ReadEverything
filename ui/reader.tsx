@@ -1,100 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Maximize,
+  Minimize,
+  SlidersHorizontal,
+  BookOpen,
+  ArrowLeftRight,
+} from "lucide-react";
 import type { Book } from "../shared.js";
 import { openBook, readError, type Pages } from "./document.js";
-import { gesture, move } from "./navigation.js";
+import { gesture } from "./navigation.js";
+import { preferences } from "./layout.js";
+import { stage } from "./stage.js";
+import { Options, Progress } from "./controls.js";
 
-// Keep one decode in flight. A newer target replaces queued turns immediately.
-function stage(
-  node: HTMLElement,
-  pages: Pages,
-  shown: (page: number) => void,
-  failed: (message: string) => void,
-) {
-  let directionHint = 1;
-  let active = true,
-    busy = false,
-    target = -1,
-    current = -1;
-  const cache = new Map<number, HTMLCanvasElement>();
-  const broken = new Map<number, string>();
-  function display(canvas: HTMLCanvasElement, index: number) {
-    const old = node.lastElementChild;
-    const direction = Math.sign(index - current);
-    for (const animation of node.getAnimations({ subtree: true }))
-      animation.cancel();
-    node.replaceChildren(canvas);
-    if (
-      old &&
-      old !== canvas &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      node.prepend(old);
-      const timing = { duration: 180, easing: "cubic-bezier(.22,.68,.26,1)" };
-      const from = (x: number) => ({
-        transform: "translateX(" + x * 100 + "%)",
-      });
-      canvas.animate([from(direction), from(0)], timing);
-      const leaving = old.animate([from(0), from(-direction)], timing);
-      leaving.onfinish = () => {
-        if (old !== node.lastElementChild) old.remove();
-      };
-    }
-    current = index;
-    shown(index);
-  }
-  async function pump() {
-    if (!active) return;
-    for (const key of cache.keys())
-      if (Math.abs(key - target) > 1) cache.delete(key);
-    if (target !== current && cache.has(target))
-      display(cache.get(target)!, target);
-    if (broken.has(target)) {
-      failed(broken.get(target)!);
-      return;
-    }
-    if (busy) return;
-    const next = directionHint;
-    const index = [target, target + next, target - next].find(
-      (i) => i >= 0 && i < pages.count && !cache.has(i) && !broken.has(i),
-    );
-    if (index === undefined) return;
-    busy = true;
-    try {
-      const edge = Math.min(
-        3072,
-        Math.max(
-          1600,
-          Math.ceil(Math.max(innerWidth, innerHeight) * devicePixelRatio),
-        ),
-      );
-      const canvas = await pages.render(index, edge);
-      if (active && Math.abs(index - target) <= 1) cache.set(index, canvas);
-    } catch (reason) {
-      broken.set(
-        index,
-        "Page " + (index + 1) + ": " + readError(reason) + " Try another page.",
-      );
-    } finally {
-      busy = false;
-      void pump();
-    }
-  }
-  return {
-    // Escape can arrive after the canvas changes but before React commits the counter.
-    position: () => current,
-    seek(index: number) {
-      if (target !== index) directionHint = index > target ? 1 : -1;
-      target = index;
-      void pump();
-    },
-    close() {
-      active = false;
-      cache.clear();
-      pages.close();
-    },
-  };
-}
 export function Reader({
   book,
   exit,
@@ -102,41 +23,57 @@ export function Reader({
   book: Book;
   exit: (index: number) => void;
 }) {
-  const frame = useRef<HTMLDivElement>(null);
-  const surface = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(0);
-  const [target, seek] = useState(book.position);
-  const [current, setCurrent] = useState(-1);
-  const [controls, toggle] = useState(false);
-  const [error, setError] = useState("");
-  const [warning, warn] = useState(false);
+  const frame = useRef<HTMLDivElement>(null),
+    surface = useRef<HTMLDivElement>(null);
   const player = useRef<ReturnType<typeof stage> | null>(null);
+  const [pages, setPages] = useState<Pages>();
+  const [current, show] = useState(-1),
+    [group, setGroup] = useState<number[]>([]);
+  const [controls, toggle] = useState(false),
+    [menu, options] = useState(false),
+    [full, fullscreen] = useState(false);
+  const [error, fail] = useState(""),
+    [warning, warn] = useState("");
+  const [s, change] = useState(preferences);
   const wheel = useRef(gesture());
+  const drag = useRef<{
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    moved: boolean;
+  } | null>(null);
+  const count = pages?.count ?? 0;
   useEffect(() => {
     let alive = true;
     frame.current?.focus();
     openBook(book)
-      .then((pages) => {
+      .then((doc) => {
         if (!alive) {
-          pages.close();
+          doc.close();
           return;
         }
+        let saved = -1;
         player.current = stage(
           surface.current!,
-          pages,
-          (index) => {
-            setError("");
-            setCurrent(index);
-
-            void window.folio.save(book.id, index).catch(() => warn(true));
+          doc,
+          (i, visible) => {
+            fail("");
+            show(i);
+            setGroup(visible);
+            if (saved !== i) {
+              saved = i;
+              void window.folio
+                .save(book.id, i)
+                .catch(() => warn("Position not saved"));
+            }
           },
-          setError,
+          fail,
         );
-        seek(Math.min(book.position, pages.count - 1));
-        setCount(pages.count);
+        setPages(doc);
       })
-      .catch((reason) => {
-        if (alive) setError("Cannot open this book. " + readError(reason));
+      .catch((e) => {
+        if (alive) fail("Cannot open this book. " + readError(e));
       });
     return () => {
       alive = false;
@@ -144,18 +81,77 @@ export function Reader({
     };
   }, [book]);
   useEffect(() => {
-    if (count) {
-      setError("");
-      player.current?.seek(target);
+    try {
+      localStorage.setItem("reader.v1", JSON.stringify(s));
+    } catch {
+      warn("Settings not saved");
     }
-  }, [target, count]);
-  function turn(key: string, shift = false) {
-    if (count) seek((i) => move(i, count, key, shift));
-  }
+    player.current?.configure(s);
+  }, [s, pages]);
   useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
+    if (pages) player.current?.seek(Math.min(book.position, pages.count - 1));
+  }, [pages, book]);
+  const visible = controls || !!error;
+  useEffect(() => {
+    const node = frame.current!;
+    let timer: ReturnType<typeof setTimeout>;
+    function wake() {
+      node.classList.remove("idle");
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (
+          menu ||
+          error ||
+          drag.current ||
+          node.querySelector(".bars header:hover, footer:hover, .bars :focus")
+        )
+          return;
+        node.classList.add("idle");
+        toggle(false);
+      }, 3500);
+    }
+    function sync() {
+      fullscreen(!!document.fullscreenElement);
+    }
+    wake();
+    document.addEventListener("fullscreenchange", sync);
+    for (const name of ["pointermove", "pointerdown", "pointerup", "keydown"])
+      window.addEventListener(name, wake);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("fullscreenchange", sync);
+      for (const name of ["pointermove", "pointerdown", "pointerup", "keydown"])
+        window.removeEventListener(name, wake);
+    };
+  }, [menu, error]);
+  function expand() {
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : frame.current!.requestFullscreen();
+    void request.catch(() => warn("Fullscreen unavailable"));
+  }
+  function leave() {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    exit(player.current?.position() ?? current);
+  }
+  function turn(d: number) {
+    player.current?.turn(d);
+  }
+  const direction = s.rtl ? -1 : 1;
+  useEffect(() => {
+    function handle(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        exit(player.current?.position() ?? current);
+        e.preventDefault();
+        if (document.fullscreenElement) expand();
+        else if (menu) {
+          options(false);
+          frame.current?.focus();
+        } else leave();
+        return;
+      }
+      if (e.key === "F11") {
+        e.preventDefault();
+        expand();
         return;
       }
       if (
@@ -165,18 +161,34 @@ export function Reader({
         toggle(true);
         return;
       }
-      if (
-        (e.target !== frame.current && e.target !== document.body) ||
-        !["Home", "End", "ArrowLeft", "ArrowRight", " "].includes(e.key)
-      )
-        return;
+      if (e.target !== frame.current && e.target !== document.body) return;
+      switch (e.key) {
+        case "Home":
+          player.current?.seek(0);
+          break;
+        case "End":
+          if (count) player.current?.seek(count - 1);
+          break;
+        case "ArrowRight":
+          turn(direction);
+          break;
+        case "ArrowLeft":
+          turn(-direction);
+          break;
+        case " ":
+          turn(e.shiftKey ? -1 : 1);
+          break;
+        default:
+          return;
+      }
       e.preventDefault();
-      turn(e.key, e.shiftKey);
     }
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
   });
-  const visible = controls || !!error;
+  const Previous = s.rtl ? ChevronRight : ChevronLeft,
+    Next = s.rtl ? ChevronLeft : ChevronRight;
+  const fullLabel = full ? "Exit fullscreen" : "Fullscreen";
   return (
     <div
       ref={frame}
@@ -188,17 +200,60 @@ export function Reader({
       <div
         className="surface"
         ref={surface}
+        onPointerDown={(e) => {
+          const sheet = e.currentTarget.lastElementChild;
+          if (e.button !== 0 || !sheet) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = {
+            x: e.clientX,
+            y: e.clientY,
+            left: sheet.scrollLeft,
+            top: sheet.scrollTop,
+            moved: false,
+          };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current,
+            sheet = e.currentTarget.lastElementChild;
+          if (!d || !sheet || !e.currentTarget.classList.contains("pan"))
+            return;
+          const x = d.x - e.clientX,
+            y = d.y - e.clientY;
+          if (Math.abs(x) + Math.abs(y) > 4) d.moved = true;
+          if (d.moved) sheet.scrollTo(d.left + x, d.top + y);
+        }}
+        onPointerCancel={() => (drag.current = null)}
         onClick={() => {
+          const moved = drag.current?.moved;
+          drag.current = null;
           frame.current?.focus();
-          toggle(!controls);
+          if (moved) return;
+          if (menu) options(false);
+          else toggle(!controls);
         }}
         onWheel={(e) => {
-          if (e.ctrlKey || !e.deltaY) return;
-          const step = wheel.current(
-            e.deltaY * (e.deltaMode ? 40 : 1),
-            e.timeStamp,
-          );
-          if (step) turn(step > 0 ? "ArrowRight" : "ArrowLeft");
+          if (e.ctrlKey) return;
+          const sheet = e.currentTarget.lastElementChild;
+          const factor = e.deltaMode ? 40 : 1;
+          if (
+            sheet &&
+            (s.fit === "Custom" || e.currentTarget.classList.contains("pan"))
+          ) {
+            const horizontal = sheet.scrollHeight <= sheet.clientHeight;
+            sheet.scrollBy(
+              (e.deltaX || (horizontal ? e.deltaY : 0)) * factor,
+              horizontal ? 0 : e.deltaY * factor,
+            );
+            return;
+          }
+          const delta =
+            Math.abs(e.deltaX) > Math.abs(e.deltaY)
+              ? e.deltaX * direction
+              : e.deltaY;
+          if (delta) {
+            const d = wheel.current(delta * factor, e.timeStamp);
+            if (d) turn(d);
+          }
         }}
       />
       {error ? (
@@ -211,40 +266,81 @@ export function Reader({
           <button
             aria-label="Back to library"
             title="Back to library (Esc)"
-            onClick={() => exit(player.current?.position() ?? current)}
+            onClick={leave}
           >
-            <ArrowLeft size={19} />
+            <ArrowLeft />
           </button>
           <strong>{book.name}</strong>
-          {warning && <small>Position not saved</small>}
+          {warning && <small>{warning}</small>}
+          <button
+            title="Double page"
+            aria-label="Double page"
+            aria-pressed={s.layout === "Double"}
+            onClick={() =>
+              change({
+                ...s,
+                layout: s.layout === "Double" ? "Single" : "Double",
+              })
+            }
+          >
+            <BookOpen />
+          </button>
+          <button
+            aria-label="Manga mode"
+            title="Manga mode (right to left)"
+            aria-pressed={s.rtl}
+            onClick={() => change({ ...s, rtl: !s.rtl })}
+          >
+            <ArrowLeftRight />
+          </button>
+          <button
+            aria-label="Reading settings"
+            title="Reading settings"
+            aria-expanded={menu}
+            onClick={() => options(!menu)}
+          >
+            <SlidersHorizontal />
+          </button>
+          <button
+            aria-label={fullLabel}
+            title={fullLabel + " (F11)"}
+            onClick={expand}
+          >
+            {full ? <Minimize /> : <Maximize />}
+          </button>
         </header>
-        {count > 0 && (
+        {menu && <Options s={s} change={change} />}
+        {pages && (
           <footer>
             <button
               aria-label="Previous page"
-              disabled={target === 0}
-              onClick={() => turn("ArrowLeft")}
+              title="Previous page"
+              disabled={!error && group[0] === 0}
+              onClick={() => turn(-1)}
             >
-              <ChevronLeft />
+              <Previous />
             </button>
             <output>
-              {current < 0 ? "–" : current + 1} / {count}
+              {group.length === 2
+                ? group[0] + 1 + "–" + (group[1] + 1)
+                : current < 0
+                  ? "–"
+                  : current + 1}{" "}
+              / {count}
             </output>
-            <input
-              aria-label="Page"
-              type="range"
-              min="1"
-              max={count}
-              value={target + 1}
-              onChange={(e) => seek(+e.target.value - 1)}
+            <Progress
+              pages={pages}
+              index={Math.max(0, current)}
+              seek={(i) => player.current?.seek(i)}
             />
             <small>{Math.round(((current + 1) * 100) / count)}%</small>
             <button
               aria-label="Next page"
-              disabled={target === count - 1}
-              onClick={() => turn("ArrowRight")}
+              title="Next page"
+              disabled={!error && group.at(-1) === count - 1}
+              onClick={() => turn(1)}
             >
-              <ChevronRight />
+              <Next />
             </button>
           </footer>
         )}
