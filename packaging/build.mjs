@@ -6,7 +6,8 @@ import {
   writeFile,
   mkdtemp,
 } from "node:fs/promises";
-import { join, resolve, relative, sep } from "node:path";
+import electronPath from "electron";
+import { dirname, join, resolve, relative, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import { path7z } from "7zip-bin-full";
 import { download } from "./update.mjs";
@@ -19,7 +20,7 @@ await mkdir(out, { recursive: true });
 const folder = await mkdtemp(join(out, "Folio-"));
 const app = join(folder, "resources/app");
 const notices = join(folder, "notices");
-await cp("node_modules/electron/dist", folder, {
+await cp(dirname(electronPath), folder, {
   recursive: true,
   filter: (path) => !path.endsWith("default_app.asar"),
 });
