@@ -78,7 +78,15 @@ void app.whenReady().then(async () => {
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
-  for (const action of ["library", "open", "page", "save"]) {
+  for (const action of [
+    "library",
+    "open",
+    "page",
+    "save",
+    "cover",
+    "range",
+    "cache",
+  ]) {
     ipcMain.handle(action, async (event, key, index) => {
       if (
         event.senderFrame !== win.webContents.mainFrame ||

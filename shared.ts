@@ -13,7 +13,18 @@ export type Folder = {
 };
 export interface Bridge {
   library(add: boolean): Promise<Folder[]>;
-  open(id: string): Promise<{ pdf: Uint8Array } | { count: number }>;
+  open(
+    id: string,
+  ): Promise<{ pdfSize: number; version: string } | { count: number }>;
+  range(
+    id: string,
+    request: { version: string; begin: number; end: number },
+  ): Promise<Uint8Array>;
+  cover(id: string): Promise<{ version: string; data?: Uint8Array }>;
+  cache(
+    id: string,
+    request: { version: string; data: Uint8Array },
+  ): Promise<void>;
   page(id: string, index: number): Promise<Uint8Array>;
   save(id: string, index: number): Promise<void>;
 }

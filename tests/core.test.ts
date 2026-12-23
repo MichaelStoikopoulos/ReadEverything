@@ -135,3 +135,54 @@ test("protected and incomplete volumes have distinct errors", async () => {
     /multiple volumes/,
   );
 });
+
+test("fallback reads RAR4/5 solid pages when the helper is missing", async () => {
+  for (const type of ["rar", "rar5"] as const) {
+    const book = await inspect(
+      "tests/fixtures/" + (type === "rar" ? "solid4" : "solid5") + ".cbr",
+      type,
+      "missing-7zip-helper",
+    );
+    assert.equal(book.count, 3);
+    for (const [index, name] of ["1.png", "2.png", "10.png"].entries())
+      assert.deepEqual(await book.read(index), images[name]);
+  }
+});
+
+import { largePdf } from "./books.js";
+test("versioned PDF ranges and cached covers survive restart and reject stale reads", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "ranges-"));
+  const path = join(folder, "Large.pdf");
+  await largePdf(path);
+  const database = join(folder, "local.sqlite");
+  let lib = new Library(database);
+  const [
+    {
+      children: [{ id }],
+    },
+  ] = await lib.scan([folder]);
+  const doc = await lib.open(id);
+  assert.ok("pdfSize" in doc && doc.pdfSize > 96 * 1024 ** 2);
+  const { version } = doc;
+  const begin = 128 * 1024 ** 2;
+  assert.equal(
+    (await lib.range(id, { version, begin, end: begin + 4 })).toString(),
+    "xref",
+  );
+  await assert.rejects(
+    lib.range(id, { version, begin: 0, end: doc.pdfSize }),
+    /range/,
+  );
+  await lib.cache(id, { version, data: images["1.png"] });
+  lib.close();
+  lib = new Library(database);
+  await lib.scan();
+  assert.deepEqual(Buffer.from((await lib.cover(id)).data!), images["1.png"]);
+  await lib.open(id);
+  await writeFile(path, "replaced");
+  assert.equal((await lib.cover(id)).data, undefined);
+  await assert.rejects(lib.range(id, { version, begin: 0, end: 1 }), /changed/);
+  await lib.cache(id, { version, data: images["1.png"] });
+  assert.equal((await lib.cover(id)).data, undefined);
+  lib.close();
+});

@@ -1,0 +1,14 @@
+Folio includes Electron (MIT) and Chromium components. See LICENSE and
+LICENSES.chromium.html in the application folder. Additional license texts
+are in notices and resources/app/node_modules.
+
+7-Zip 26.06 by Igor Pavlov is licensed under GNU LGPL 2.1 or later with BSD
+components and unRAR restrictions. See 7zip-license.txt and LGPL-2.1.txt.
+The unmodified corresponding 7-Zip sources are included in 7z2606-src.7z
+from https://github.com/ip7z/7zip/releases/tag/26.06.
+The executable and DLL can be replaced in
+resources/app/node_modules/7zip-bin-full/win/x64.
+
+The unrar-async fallback uses UnRAR code by Alexander Roshal. This code
+may not be used to develop a RAR (WinRAR) compatible archiver.
+See https://github.com/plokkke/unrar-async and https://www.rarlab.com/.

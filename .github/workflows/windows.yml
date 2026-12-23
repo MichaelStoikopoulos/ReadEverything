@@ -1,11 +1,20 @@
 name: Windows desktop checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish tested Windows ZIP on GitHub Releases
+        default: false
 permissions:
   contents: read
 jobs:
   desktop:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -17,4 +26,30 @@ jobs:
         run: call "Start Folio.cmd" --install-only
       - run: ./.github/check.ps1 check
       - run: ./.github/check.ps1 test
-      - run: ./.github/check.ps1 smoke
+      - name: Build and exercise Folio.exe
+        run: ./.github/check.ps1 package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/Folio-Windows-x64.zip*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - name: Publish the tested archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat Folio-Windows-x64.zip.version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create "v$version" Folio-Windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Folio $version" --notes "Windows x64 portable build. Extract the complete Folio-Windows-x64.zip into a new folder and run Folio.exe. Use Update Folio.cmd to check for future versions. This build is unsigned. No Node.js installation required."

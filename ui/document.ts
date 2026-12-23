@@ -21,11 +21,47 @@ function dimensions(width: number, height: number, edge: number) {
 }
 export async function openBook(book: Book): Promise<Pages> {
   const source = await window.folio.open(book.id);
-  if ("pdf" in source) {
+  if ("pdfSize" in source) {
     const pdfjs = await import("pdfjs-dist");
     pdfjs.GlobalWorkerOptions.workerSrc = worker;
+    const { pdfSize, version } = source;
+    const chunkSize = 1024 * 1024;
+    const read = (begin: number, end: number) =>
+      window.folio.range(book.id, { version, begin, end });
+    const initial = new Uint8Array(await read(0, Math.min(chunkSize, pdfSize)));
+    let stopped = false;
+    const range = new pdfjs.PDFDataRangeTransport(pdfSize, initial, true);
+    range.abort = () => {
+      stopped = true;
+    };
+    const failure = Promise.withResolvers<never>();
+    range.requestDataRange = (begin, end) => {
+      void (async () => {
+        if (end - begin > 32 * 1024 ** 2)
+          throw Error("PDF requested too much data at once");
+        const data = new Uint8Array(end - begin);
+        for (let offset = begin; offset < end && !stopped; offset += chunkSize)
+          data.set(
+            await read(offset, Math.min(offset + chunkSize, end)),
+            offset - begin,
+          );
+        if (!stopped) range.onDataRange(begin, data);
+      })().catch((error) => {
+        if (!stopped) {
+          failure.reject(error);
+          void loading.destroy();
+        }
+      });
+    };
     const loading = pdfjs.getDocument({
-      data: new Uint8Array(source.pdf),
+      ...(initial.length === pdfSize
+        ? { data: initial }
+        : {
+            range,
+            rangeChunkSize: chunkSize,
+            disableAutoFetch: true,
+            disableStream: true,
+          }),
       maxImageSize: 40000000,
       useWorkerFetch: true,
       cMapUrl: "folio://local/assets/cmaps/",
@@ -35,14 +71,22 @@ export async function openBook(book: Book): Promise<Pages> {
       wasmUrl: "folio://local/assets/wasm/",
       stopAtErrors: true,
     });
-    const doc = await loading.promise;
+    const doc = await Promise.race([loading.promise, failure.promise]).catch(
+      (error) => {
+        void loading.destroy();
+        throw error;
+      },
+    );
     return {
       count: doc.numPages,
       close() {
         void loading.destroy();
       },
       async render(index, edge) {
-        const page = await doc.getPage(index + 1);
+        const page = await Promise.race([
+          doc.getPage(index + 1),
+          failure.promise,
+        ]);
         const original = page.getViewport({ scale: 1 });
         const { canvas, scale } = dimensions(
           original.width,
@@ -50,8 +94,11 @@ export async function openBook(book: Book): Promise<Pages> {
           edge,
         );
         try {
-          await page.render({ canvas, viewport: page.getViewport({ scale }) })
-            .promise;
+          await Promise.race([
+            page.render({ canvas, viewport: page.getViewport({ scale }) })
+              .promise,
+            failure.promise,
+          ]);
           return canvas;
         } finally {
           page.cleanup();
@@ -106,10 +153,53 @@ export function thumbnail(
   async function work() {
     let pages: Pages | undefined;
     try {
-      pages = await openBook(book);
+      const cached = await window.folio.cover(book.id).catch(() => undefined);
       if (!active) return;
-      const canvas = await pages.render(0, 480);
-      if (active) done(canvas);
+      if (cached?.data) {
+        const bitmap = await createImageBitmap(
+          new Blob([new Uint8Array(cached.data)]),
+        ).catch(() => null);
+        if (bitmap) {
+          const canvas = document.createElement("canvas");
+          canvas.width = bitmap.width;
+          canvas.height = bitmap.height;
+          canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+          bitmap.close();
+          if (active) done(canvas);
+          return;
+        }
+      }
+      pages = await openBook(book);
+      // A damaged first image should not hide a readable comic.
+      let firstError: unknown;
+      for (let index = 0; index < Math.min(pages.count, 3) && active; index++) {
+        try {
+          const canvas = await pages.render(index, 480);
+          if (!active) return;
+          done(canvas);
+          if (cached)
+            canvas.toBlob(
+              (blob) => {
+                if (blob && blob.size <= 256 * 1024)
+                  void blob
+                    .arrayBuffer()
+                    .then((buffer) =>
+                      window.folio.cache(book.id, {
+                        version: cached.version,
+                        data: new Uint8Array(buffer),
+                      }),
+                    )
+                    .catch(() => {});
+              },
+              "image/webp",
+              0.86,
+            );
+          return;
+        } catch (error) {
+          firstError ??= error;
+        }
+      }
+      if (active) throw firstError;
     } catch (reason) {
       if (active) done(undefined, readError(reason));
     } finally {

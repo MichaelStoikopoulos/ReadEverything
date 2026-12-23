@@ -3,6 +3,8 @@ import { promisify } from "node:util";
 import { open } from "node:fs/promises";
 import { path7z } from "7zip-bin-full";
 
+import { RARExtractor } from "unrar-async";
+
 const execute = promisify(execFile);
 const locked =
   "This comic is password-protected. Folio needs an unencrypted copy.";
@@ -49,11 +51,94 @@ export async function detectContainer(
   }
 }
 
-export async function inspect(file: string, type: ArchiveType) {
+class DecoderFailure extends Error {}
+type Member = { path: string; size: number; link?: boolean };
+function validate(entries: Member[]) {
+  if (entries.length > 10000) throw Error("Too many archive entries");
+  const names = new Set<string>();
+  const pages: string[] = [];
+  let total = 0;
+  for (const { path, size, link } of entries) {
+    if (!path) throw Error("Unreadable archive listing");
+    total += size;
+    if (!Number.isSafeInteger(size) || size < 0 || total > 4 * 1024 ** 3)
+      throw Error("Invalid archive size or over the 4 GiB limit");
+    if (
+      !/\.(jpe?g|webp|gif|png)$/i.test(path) ||
+      /(^|[\\/])(__MACOSX[\\/]|\._)/.test(path)
+    )
+      continue;
+    const key = path.replaceAll("\\", "/").toLowerCase();
+    if (
+      size > maxPage ||
+      names.has(key) ||
+      /^[\\/@-]|:|(^|[\\/])\.\.([\\/]|$)|[\x00-\x1f]/.test(path) ||
+      link
+    )
+      throw Error("Unsafe, duplicate or oversized page");
+    names.add(key);
+    pages.push(path);
+  }
+  if (!pages.length) throw Error("No readable images");
+  return pages.sort(natural);
+}
+
+// UnRAR runs in its own worker, reading the archive by path. Never write members to disk.
+async function unrar(file: string, page?: string) {
+  const decoder = await RARExtractor.fromFile(file, {
+    idleTimeoutMs: 15000,
+    outputSizeLimitFactor: 1,
+  });
+  try {
+    const result = await decoder.extract({
+      files: (header) =>
+        !!page &&
+        header.unpSize <= maxPage &&
+        header.name.replaceAll("\\", "/") === page,
+    });
+    if (result.arcHeader.flags.volume) throw Error(multipart);
+    if (
+      result.arcHeader.flags.headerEncrypted ||
+      result.fileHeaders.some((h) => h.flags.encrypted)
+    )
+      throw Error(locked);
+    const pages = validate(
+      result.fileHeaders.map((h) => ({
+        path: h.name.replaceAll("\\", "/"),
+        size: h.unpSize,
+      })),
+    );
+    if (!page) return { pages };
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const { fileHeader, extraction } of result.files) {
+      if (!extraction) continue;
+      if (fileHeader.name.replaceAll("\\", "/") !== page)
+        throw Error("Unexpected archive member");
+      for await (const chunk of extraction) {
+        size += chunk.length;
+        if (size > maxPage) throw Error("Oversized page");
+        chunks.push(chunk);
+      }
+      if (size !== fileHeader.unpSize) throw Error("Incomplete image");
+    }
+    if (!size) throw Error("Missing image");
+    return { pages, data: Buffer.concat(chunks) };
+  } finally {
+    decoder.close();
+  }
+}
+
+export async function inspect(
+  file: string,
+  type: ArchiveType,
+  executable = path7z,
+) {
+  const rar = type === "rar" || type === "rar5";
   async function run(action: string, limit: number, extra: string[]) {
     try {
       const { stdout } = await execute(
-        path7z,
+        executable,
         [
           action,
           "-t" + type,
@@ -91,56 +176,47 @@ export async function inspect(file: string, type: ArchiveType) {
         throw Error(locked);
       if (failure.killed)
         throw Error("Archive read timed out or exceeded the output limit.");
-      throw Error(
+      throw new DecoderFailure(
         "Could not read the archive. Check that the download is complete.",
       );
     }
   }
-  const listing = (await run("l", 4 * 1024 ** 2, ["-slt"]))
-    .toString()
-    .replaceAll("\r", "");
-  checkProtection(listing);
-  // 7-Zip decodes preceding solid members internally and writes only the selected page.
-  // Count non-image members too, since they can be part of the same compression block.
-  const entries = listing
-    .split("\n----------\n")
-    .at(-1)!
-    .trim()
-    .split(/\n\n+(?=Path = )/);
-  if (entries.length > 10000) throw Error("Too many archive entries");
-  const names = new Set<string>();
-  const pages: string[] = [];
-  let total = 0;
-  for (const entry of entries) {
-    const path = /^Path = (.+)$/m.exec(entry)?.[1];
-    if (!path) throw Error("Unreadable archive listing");
-    const size = Number(/^Size = (\d+)$/m.exec(entry)?.[1]);
-    total += size;
-    if (!Number.isSafeInteger(size) || total > 4 * 1024 ** 3)
-      throw Error("Invalid archive size or over the 4 GiB limit");
-    if (
-      !/\.(jpe?g|webp|gif|png)$/i.test(path) ||
-      /(^|[\\/])(__MACOSX[\\/]|\._)/.test(path)
-    )
-      continue;
-    if (
-      size > maxPage ||
-      names.has(path.toLowerCase()) ||
-      /^[\\/@-]|:|(^|[\\/])\.\.([\\/]|$)|[\x00-\x1f]/.test(path) ||
-      /^(Symbolic Link|Hard Link) = .+$/m.test(entry)
-    )
-      throw Error("Unsafe, duplicate or oversized page");
-    names.add(path.toLowerCase());
-    pages.push(path);
+  let fallback = false;
+  let pages: string[];
+  try {
+    const listing = (await run("l", 4 * 1024 ** 2, ["-slt"]))
+      .toString()
+      .replaceAll("\r", "");
+    checkProtection(listing);
+    const entries = listing
+      .split("\n----------\n")
+      .at(-1)!
+      .trim()
+      .split(/\n\n+(?=Path = )/);
+    pages = validate(
+      entries.map((entry) => ({
+        path: /^Path = (.+)$/m.exec(entry)?.[1] ?? "",
+        size: Number(/^Size = (\d+)$/m.exec(entry)?.[1]),
+        link: /^(Symbolic Link|Hard Link) = .+$/m.test(entry),
+      })),
+    );
+  } catch (reason) {
+    if (!rar || !(reason instanceof DecoderFailure)) throw reason;
+    pages = (await unrar(file)).pages;
+    fallback = true;
   }
-  if (!pages.length) throw Error("No readable images");
-  pages.sort(natural);
   return {
     count: pages.length,
     read(index: number) {
-      if (!Number.isInteger(index) || !pages[index])
-        throw Error("Page out of range");
-      return run("x", maxPage, ["-so", pages[index]]);
+      const name = pages[index];
+      if (!Number.isInteger(index) || !name) throw Error("Page out of range");
+      const alternate = async () =>
+        (await unrar(file, name.replaceAll("\\", "/"))).data!;
+      if (fallback) return alternate();
+      return run("x", maxPage, ["-so", name]).catch((reason) => {
+        if (!rar || !(reason instanceof DecoderFailure)) throw reason;
+        return alternate();
+      });
     },
   };
 }

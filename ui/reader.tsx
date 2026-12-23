@@ -11,6 +11,7 @@ function stage(
   shown: (page: number) => void,
   failed: (message: string) => void,
 ) {
+  let directionHint = 1;
   let active = true,
     busy = false,
     target = -1,
@@ -53,7 +54,8 @@ function stage(
       return;
     }
     if (busy) return;
-    const index = [target, target + 1, target - 1].find(
+    const next = directionHint;
+    const index = [target, target + next, target - next].find(
       (i) => i >= 0 && i < pages.count && !cache.has(i) && !broken.has(i),
     );
     if (index === undefined) return;
@@ -66,9 +68,13 @@ function stage(
           Math.ceil(Math.max(innerWidth, innerHeight) * devicePixelRatio),
         ),
       );
-      cache.set(index, await pages.render(index, edge));
+      const canvas = await pages.render(index, edge);
+      if (active && Math.abs(index - target) <= 1) cache.set(index, canvas);
     } catch (reason) {
-      broken.set(index, "Page " + (index + 1) + ": " + readError(reason));
+      broken.set(
+        index,
+        "Page " + (index + 1) + ": " + readError(reason) + " Try another page.",
+      );
     } finally {
       busy = false;
       void pump();
@@ -78,11 +84,13 @@ function stage(
     // Escape can arrive after the canvas changes but before React commits the counter.
     position: () => current,
     seek(index: number) {
+      if (target !== index) directionHint = index > target ? 1 : -1;
       target = index;
       void pump();
     },
     close() {
       active = false;
+      cache.clear();
       pages.close();
     },
   };

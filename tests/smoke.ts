@@ -3,15 +3,21 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { readFile, mkdtemp } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { books } from "./books.js";
+import { zipSync } from "fflate";
+import { writeFile } from "node:fs/promises";
+import { books, images, largePdf } from "./books.js";
 
 const { root, dir, files } = await books();
+await largePdf(join(dir, "Large.pdf"));
+files["Damaged.cbz"] = zipSync({ ...images, "1.png": Buffer.from("broken") });
+await writeFile(join(dir, "Damaged.cbz"), files["Damaged.cbz"]);
 const profile = await mkdtemp(join(tmpdir(), "folio-test-"));
-const args = [".", "--user-data-dir=" + profile];
-const app = await _electron.launch({ args, timeout: 15000 });
+const executablePath = process.env.FOLIO_EXE;
+const args = [...(executablePath ? [] : ["."]), "--user-data-dir=" + profile];
+const app = await _electron.launch({ executablePath, args, timeout: 45000 });
 try {
   const page = await app.firstWindow();
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(18000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (m) => {
@@ -40,7 +46,7 @@ try {
   await page.getByRole("navigation").getByText("Série 2").click();
   await page.locator(".tile").click();
   // Covers outside the viewport are released. Verify each on screen.
-  for (const name of Object.keys(files)) {
+  for (const name of [...Object.keys(files), "Large.pdf"]) {
     if (name === "Broken.cbz") continue;
     const tile = page
       .locator(".tile")
@@ -65,6 +71,7 @@ try {
     );
   }
   for (const title of [
+    "Large",
     "Book 1",
     "Book 2",
     "Book 4",
@@ -152,6 +159,13 @@ try {
       exact: true,
     })
     .waitFor();
+  await page.getByText("Damaged", { exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "Page 1" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(
+    () => document.querySelector("output")?.textContent === "2 / 3",
+  );
+  await page.keyboard.press("Escape");
   await page.getByText("Broken", { exact: true }).click();
   await page
     .getByRole("alert")

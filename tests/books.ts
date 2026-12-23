@@ -1,3 +1,4 @@
+import { open } from "node:fs/promises";
 import { crc32, deflateSync } from "node:zlib";
 import { zipSync } from "fflate";
 import { PDFDocument, rgb } from "pdf-lib";
@@ -129,4 +130,51 @@ export async function books() {
   for (const [name, data] of Object.entries(files))
     await writeFile(join(dir, name), data);
   return { dir, root, files };
+}
+
+// Separate the xref from the page objects with a sparse, unreferenced stream.
+// This exercises seeks across a large file without allocating it in JS.
+export async function largePdf(file: string) {
+  const doc = await PDFDocument.create();
+  for (const color of [rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1)])
+    doc.addPage([200, 300]).drawRectangle({ width: 200, height: 300, color });
+  const padding = doc.context.register(doc.context.stream("PAD_HERE"));
+  const data = Buffer.from(await doc.save({ useObjectStreams: false }));
+  const start = data.indexOf("xref\n");
+  if (start < 0) throw Error("Missing xref");
+  const offset = 128 * 1024 ** 2;
+  // Replace only the last stream. All object offsets remain unchanged.
+  const at = data.lastIndexOf(
+    String(padding.objectNumber) + " 0" + " obj",
+    start,
+  );
+  if (at < 0 || !data.subarray(at, start).includes("PAD_HERE"))
+    throw Error("Missing padding stream");
+  const end = "\nendstream\nendobj\n";
+  const header =
+    String(padding.objectNumber) +
+    " 0" +
+    " obj\n<< /Length 0000000000 >>\nstream\n";
+  const size = offset - at - header.length - end.length;
+  const trailer =
+    end +
+    data
+      .subarray(start)
+      .toString("latin1")
+      .replace(/startxref\s+\d+/, "startxref\n" + offset);
+  const handle = await open(file, "wx");
+  try {
+    await handle.write(data.subarray(0, at));
+    await handle.write(
+      header.replace("0000000000", String(size).padStart(10, "0")),
+    );
+    await handle.write(
+      Buffer.from(trailer, "latin1"),
+      0,
+      trailer.length,
+      offset - end.length,
+    );
+  } finally {
+    await handle.close();
+  }
 }
