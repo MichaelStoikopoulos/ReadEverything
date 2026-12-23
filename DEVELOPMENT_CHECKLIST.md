@@ -27,18 +27,21 @@ Checked items have evidence below. Combined items remain open when a component s
 - [ ] Verify a live side-by-side upgrade between two releases on Windows.
 
 ## Phase 2 — Reader
-- [ ] Pure black canvas independent of interface theme; no geometry jumps.
+- [x] Pure black canvas independent of interface theme; no geometry jumps.
 - [ ] Wheel down/up, trackpad, arrow keys, space/shift-space, Home/End, Escape.
 - [ ] One turn per intended gesture; rapid input remains deterministic.
 - [ ] Smooth interruptible horizontal transitions; no flashes; adjacent-page preload.
 - [x] Left-click toggles overlays; overlay controls don't trigger accidental turns.
-- [ ] Title, pages/percentage, working slider, page thumbnail scrubbing, next/previous.
-- [ ] Single, double, separate-cover, automatic layouts; odd page counts, wide spreads, RTL.
-- [ ] Fit height/width/whole page, original size, custom zoom, pan, alignment, gap/margins.
+- [x] Title, pages/percentage, working slider, page thumbnail scrubbing, next/previous.
+- [x] Single, double, separate-cover, automatic layouts; odd page counts, wide spreads, RTL.
+- [x] Fit height/width/whole page, original size, custom zoom, pan, alignment, gap/margins.
 - [ ] Fullscreen and cursor/control idle hiding; no focus traps.
-- [ ] Persist and restore exact location; mode switch doesn't lose reading location.
+- [x] Persist and restore exact location; mode switch doesn't lose reading location.
 - [x] Reduce/disable motion.
 - [ ] Test resizing and Windows scaling; manual wheel/trackpad/keyboard checks.
+
+- [x] Exercise keyboard shortcuts, wheel and synthetic gesture gating, rapid alternating turns, fullscreen exit and idle hiding in automated checks.
+- [ ] Verify sustained smoothness, physical gestures and keyboard focus across Windows hardware.
 
 ## Phase 3 — Library
 - [ ] Watch create/rename/move/remove and debounce noisy events.
@@ -78,6 +81,8 @@ Checked items have evidence below. Combined items remain open when a component s
 | v0.1.2 Linux x64 | npm run check, npm test, xvfb-run -a npm run smoke | 14 tests and desktop checks passed | Ten readable books including ZIP, 7z and PDF with CBR extensions and RAR5 named CBZ. Verified covers, turns, reopen and unchanged bytes. Separate generated 500 MiB ZIP named CBR with padded PNG entries returned pages 1, 250 and 500 through the library service. |
 | v0.2.0 Linux x64 | npm run check, npm test, xvfb-run -a npm run smoke, xvfb-run -a node packaging/build.mjs | Passed | 16 core and 2 updater tests. Source and staged app exercised real archive pages, damaged page recovery, 128 MiB PDF with padding stream, navigation, reopening and original file checks. |
 | v0.2.0 [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51221611834) | Start Folio.cmd --install-only, npm run check, npm test, npm run package | Passed | 18 tests, Playwright against staged Folio.exe including solid RAR4/5, mislabeled ZIP, PDF and damaged page navigation, then 7-Zip archive integrity check. Picker result supplied by test. |
+| v0.3.0 Linux x64 and [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51328524342) | npm run check, npm test, npm run package (Linux under Xvfb) | Passed | 18 core tests and two updater tests. Packaged reader exercised wide pages, RTL, saved spread anchor, fit-width wheel and drag panning, slider thumbnail and delayed seek, fast reversals, idle hiding and F11/Escape. Windows ZIP integrity passed. |
+| v0.3.0 Linux x64 | xvfb-run -a node dist/tests/smoke.js after tsc and build | Passed | Checked rendered dimensions for height, original size and custom zoom, alignment, gap, margins, automatic pairing and resize from 1280×800 to 520×700. |
 | Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, non-solid compressed RAR from WinRAR, access-denied paths, physical trackpad, scaling, long-session performance, clean-PC extraction and live upgrade. |
 
 ## Optional after core is polished

@@ -112,4 +112,52 @@ export async function readerChecks(page: Page) {
   await expectPages(3);
   await keys.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "detached" });
+  await page.getByText("Spreads", { exact: true }).click();
+  await page.locator(".sheet canvas").waitFor();
+  await page.keyboard.press("Home");
+  await page.locator(".sheet:last-child canvas[data-index='0']").waitFor();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Reading settings" }).click();
+  const fit = page.getByLabel("Fit", { exact: true });
+  const mode = page.getByLabel("Layout", { exact: true });
+  const pageBox = async () =>
+    (await page.locator(".sheet:last-child canvas").first().boundingBox())!;
+  await fit.selectOption({ label: "Height" });
+  assert.equal((await pageBox()).height, 800);
+  await fit.selectOption({ label: "Original" });
+  assert.equal((await pageBox()).width, 80);
+  await fit.selectOption({ label: "Custom" });
+  await page.locator(".options input").first().press("ArrowRight");
+  assert.equal((await pageBox()).width, 84);
+  await page.locator(".options select").last().selectOption({ label: "Left" });
+  assert.equal((await pageBox()).x, 0);
+  await page.locator(".options input").nth(1).press("ArrowRight");
+  assert.equal((await pageBox()).x, 1);
+  await mode.selectOption({ label: "Double" });
+  await page.locator(".sheet:last-child canvas").nth(1).waitFor();
+  await page.locator(".options input").nth(2).press("ArrowRight");
+  assert.equal(
+    (await page.locator(".sheet:last-child canvas").nth(1).boundingBox())!.x,
+    86,
+  );
+  await mode.selectOption({ label: "Automatic" });
+  await page.getByRole("button", { name: "Next page" }).click();
+  await page.locator(".sheet:last-child canvas[data-index='1']").waitFor();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await page.locator(".sheet:last-child canvas[data-index='2']").waitFor();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await page.locator(".sheet:last-child canvas[data-index='4']").waitFor();
+  await page.setViewportSize({ width: 520, height: 700 });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".sheet:last-child canvas").length === 1,
+  );
+  await page.waitForTimeout(3800);
+  await page.locator(".options").waitFor();
+  await page.getByRole("button", { name: "Reset reading settings" }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  console.log(
+    "Fit, zoom, alignment, gap, margins, automatic layout, focus and resize passed",
+  );
 }

@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for local comics and PDFs. Phase 1.5 adds portable Windows builds, persistent covers, a second RAR decoder and on-demand PDF reads.
+An offline desktop reader for local comics and PDFs. Version 0.3.0 adds two-page layouts, manga direction, thumbnail scrubbing, fit controls, panning and fullscreen to the portable reader.
 
 ## Windows x64 quick start
 
@@ -33,7 +33,18 @@ Choose one or more folders. Each root opens as a collection. Use breadcrumbs, Ba
 | --- | --- |
 | Next / previous | Wheel down / up, Right / Left, Space / Shift+Space |
 | Jump | Home, End or the page slider |
-| Return to the same shelf | Escape or the back arrow |
+| Preview / jump | Hover or drag the page slider. Release to jump |
+| Fullscreen | F11 or the expand button |
+| Return to the same shelf | Back arrow, or Escape after exiting fullscreen and closing settings |
+
+### Reader settings
+
+Click the page or press Enter on the canvas to reveal the controls. Open the sliders icon for **Reading settings**. Settings apply to all books and persist locally. Choose **Reset reading settings** to restore single page, whole-page fit and left-to-right reading. Controls and cursor hide after 3.5 seconds of inactivity unless a menu, focus or interaction keeps them visible.
+
+- **Double** pairs pages 1–2, 3–4 and so on. **Separate cover** starts with page 1 alone. **Automatic** uses the separate-cover layout when the window is at least 1.25 times as wide as it is tall and single pages otherwise. If either page is landscape or unreadable, its pair splits into individual turns. Switching layouts keeps the selected page, including the second page of a pair.
+- **Manga mode** reverses page placement, horizontal arrows and slide direction. Wheel down and Space still advance. The page slider follows numerical order. Progress tracks the selected page within a spread.
+- Choose whole page, height, width, original size or custom zoom (25–400% of natural dimensions). Adjust alignment, margins and the gap between pages. Drag the artwork to pan. Custom zoom or overflowing artwork reserves wheel input for panning. Use arrow keys, Space or the footer buttons to turn. Raster resolution is capped at 3,072 pixels on the long edge, so high zoom can look soft.
+- Disable **Animate turns** for instant changes. System reduced motion also disables slides. Rotation, border cropping, per-book overrides, favorites and bookmarks remain future work.
 
 The current page is saved after it renders. Roots, cached thumbnails and zero-based positions live in `library.sqlite` in Electron's userData directory (normally `%APPDATA%\folio` on Windows). Identity is based on the canonical file path. Moving or renaming a book can lose its association. Replacing it at the same path can reuse a position. A missing root retains its records.
 
@@ -51,15 +62,15 @@ Encrypted and multipart archives are unsupported. Solid RAR files can be slower 
 
 - Native 7-Zip reads individual members without a shell or disk extraction. For RAR decoder failures, unrar-async 3.1.0 provides a local UnRAR worker fallback. Limits include a 4 MiB listing, 10,000 entries, 32 MiB per image, 4 GiB total declared member bytes, 40 megapixels per image and 15 seconds per command. These checks do not provide full isolation against hostile decoders or concurrent filesystem changes.
 - PDFs must be smaller than 2 GiB. PDF.js requests data on demand via reads of up to 1 MiB per IPC call. Complex documents can still consume substantial memory. No PDF scripting, links or interactive forms. PDF.js worker, character maps, fonts, color profiles and decoder assets ship locally.
-- Single-page, fit-entire-page, left-to-right reading. No spreads, zoom, fullscreen, preview scrubbing or settings yet. Covers are generated near the viewport from the first decodable page among the first three. SQLite retains up to 4,096 thumbnails of at most 256 KiB each. Rescan after replacing books. If a page fails, use the arrows to continue. The index is rescanned at launch. Grid virtualization, automatic watching, search and managing saved roots remain future work.
+- Covers are generated near the viewport from the first decodable page among the first three. SQLite retains up to 4,096 thumbnails of at most 256 KiB each. Rescan after replacing books. If a page fails, use the arrows to continue. The index is rescanned at launch. Grid virtualization, automatic watching, search and managing saved roots remain future work.
 
 ## Architecture and distribution
 
 Electron 42.11.18 provides the native picker and a consistent Chromium renderer. React 19.3.1, strict TypeScript 5.9.3 and Vite 7.3.8 power the interface. This environment lacked Cargo, WebKitGTK development libraries and administrator access. Electron made desktop testing possible here at the cost of a larger runtime. Tauri 2 with Rust and Windows WebView2 remains an alternative behind the typed bridge in `shared.ts`.
 
-- `native/main.ts` serves only bundled assets, denies renderer permissions, navigation, popups and network loads, and checks IPC senders. An isolated preload exposes typed library and reading operations. The renderer cannot supply arbitrary filesystem paths.
+- `native/main.ts` serves only bundled assets, permits fullscreen for the local window, blocks other permission requests, navigation, popups and network loads, and checks IPC senders. An isolated preload exposes typed library and reading operations. The renderer cannot supply arbitrary filesystem paths.
 - `native/worker.ts` runs scans, Node SQLite persistence and archive requests off the window thread. The library skips symbolic links and checks resolved paths before reads. The application never writes to the original books.
-- `ui/document.ts` adapts comics and PDFs to a common page interface. Two concurrent cover jobs, a three-page neighborhood and coalesced navigation bound routine work. The reader keeps the outgoing canvas until the next is ready. A charcoal shelf, pale blue accents, compact Lucide controls and a separate black reading surface keep artwork central. Reference screenshots are design guidance only.
+- `ui/document.ts` adapts comics and PDFs to a common page interface. Two concurrent cover jobs, a current spread and adjacent pairs and coalesced navigation bound routine work. `ui/layout.ts` calculates page pairs and dimensions. `ui/stage.ts` keeps the outgoing frame until the replacement is ready. A charcoal shelf, pale blue accents, compact Lucide controls and a separate black reading surface keep artwork central. Reference screenshots are design guidance only.
 
 Exact dependencies are locked in `package-lock.json`. Electron and React use MIT terms, Chromium includes third-party notices, Lucide uses ISC and inherited icon notices, PDF.js 6.5.438 uses Apache-2.0 with separate bundled asset licenses. The MIT wrapper `7zip-bin-full` 26.6.0 supplies 7-Zip 26.06. Its binaries carry LGPL, BSD and unRAR restrictions including restrictions on recreating RAR compression. The Windows package includes notices, matching 7-Zip sources, the executable and DLL. UnRAR restrictions also apply to the fallback decoder. A ZIP-only library would not decode CBR.
 
@@ -81,8 +92,8 @@ Run `npm run package` on Windows x64 after `npm ci`. This requires network acces
 
 ### Windows acceptance
 
-1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51221611834) passed the launcher install, static checks, 18 tests, packaged Folio.exe desktop test and ZIP integrity check for v0.2.0. The remaining steps require manual verification.
-2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 6 is ZIP named CBR, Book 7 is 7z named CBR, Book 8 is RAR5 named CBZ, Book 10 is CBZ, and Print and Print copy are PDFs with different extensions. Expect red, green, blue in sequence. Broken should show a recoverable error.
+1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51328524342) passed the launcher install, static checks, 20 tests, packaged Folio.exe desktop test and ZIP integrity check for v0.3.0. The remaining steps require manual verification.
+2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 6 is ZIP named CBR, Book 7 is 7z named CBR, Book 8 is RAR5 named CBZ, Book 10 is CBZ, and Print and Print copy are PDFs with different extensions. Expect red, green, blue in sequence. Broken should show a recoverable error. The desktop suite also creates a five-page CBZ with a wide third page for spread tests.
 3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check distinct encrypted and multipart errors. Compare source hashes with PowerShell `Get-FileHash` before and after.
 4. Disconnect the network, restart, verify exact resume and test physical mouse and precision trackpad input, rapid reversals, slider focus, keyboard-only use and reduced motion. Check small and maximized windows at 100%, 125%, 150% and 200% scaling. Profile long sessions and large libraries on real hardware before making frame-rate claims.
 5. Test extraction on a clean Windows PC and a live upgrade between published versions. Signing and an installer remain future work.
