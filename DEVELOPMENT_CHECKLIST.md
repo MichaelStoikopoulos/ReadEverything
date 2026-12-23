@@ -18,6 +18,14 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] End-to-end open/read/close; basic sideways page navigation.
 - [x] Build/test commands pass (or document environmental blockers).
 
+## Phase 1.5 — Reliability and Windows distribution
+- [x] Read solid RAR4 and RAR5 with the alternate decoder when the primary helper is unavailable.
+- [x] Persist versioned thumbnails locally and reject stale cover writes.
+- [x] Read PDFs in bounded ranges and navigate a 128 MiB document.
+- [x] Recover a cover and navigate past a damaged first comic page.
+- [x] Test stable release selection, unexpected URLs, SHA-256 mismatch and overwrite protection.
+- [ ] Verify a live side-by-side upgrade between two releases on Windows.
+
 ## Phase 2 — Reader
 - [ ] Pure black canvas independent of interface theme; no geometry jumps.
 - [ ] Wheel down/up, trackpad, arrow keys, space/shift-space, Home/End, Escape.
@@ -55,7 +63,7 @@ Checked items have evidence below. Combined items remain open when a component s
 - [ ] Shortcut reference and remapping.
 - [ ] Accessibility: keyboard, focus, contrast, labels, reduced-motion.
 - [ ] Offline launch and reading; no accounts or telemetry.
-- [ ] Actual Windows desktop build/package verification.
+- [x] Actual Windows desktop build/package verification.
 - [x] README contains supported variants, setup/build/test steps and known limitations.
 
 ## Validation log
@@ -68,7 +76,9 @@ Checked items have evidence below. Combined items remain open when a component s
 | Solid CBR fix on Linux x64 | npm test, xvfb-run -a npm run smoke, npm run check | 11 core tests, desktop and static checks passed | Solid RAR4 and RAR5 covers, exact PNG bytes in natural order, navigation, reopen and unchanged originals. Verified separate errors for encrypted entries, encrypted headers and missing volumes. |
 | v0.1.1 Linux x64 | npm test, npm run check, xvfb-run -a npm run smoke | Passed | 11 core tests, visible version, broken-cover tooltip, reader error and all six readable books. Windows launcher unverified. |
 | v0.1.2 Linux x64 | npm run check, npm test, xvfb-run -a npm run smoke | 14 tests and desktop checks passed | Ten readable books including ZIP, 7z and PDF with CBR extensions and RAR5 named CBZ. Verified covers, turns, reopen and unchanged bytes. Separate generated 500 MiB ZIP named CBR with padded PNG entries returned pages 1, 250 and 500 through the library service. |
-| Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, Windows builds and compressed RAR on Windows, access-denied paths, physical trackpad, scaling, long-session performance and packaging. |
+| v0.2.0 Linux x64 | npm run check, npm test, xvfb-run -a npm run smoke, xvfb-run -a node packaging/build.mjs | Passed | 16 core and 2 updater tests. Source and staged app exercised real archive pages, damaged page recovery, 128 MiB PDF with padding stream, navigation, reopening and original file checks. |
+| v0.2.0 [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51221611834) | Start Folio.cmd --install-only, npm run check, npm test, npm run package | Passed | 18 tests, Playwright against staged Folio.exe including solid RAR4/5, mislabeled ZIP, PDF and damaged page navigation, then 7-Zip archive integrity check. Picker result supplied by test. |
+| Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, non-solid compressed RAR from WinRAR, access-denied paths, physical trackpad, scaling, long-session performance, clean-PC extraction and live upgrade. |
 
 ## Optional after core is polished
 - [ ] Subtle optional darkened cover-derived background.
