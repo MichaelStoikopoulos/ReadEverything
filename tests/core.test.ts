@@ -273,7 +273,7 @@ test("data follows moves, survives restart and stays separate from copies", asyn
 import { Watchers } from "../native/watch.js";
 import { mkdir, unlink } from "node:fs/promises";
 test("nested native events coalesce and a dropped file grants no sibling access", async () => {
-  const folder = await mkdtemp(join(tmpdir(), "watch-"));
+  const folder = await realpath(await mkdtemp(join(tmpdir(), "watch-")));
   const sub = join(folder, "series");
   await mkdir(sub);
   const file = join(sub, "Comic.cbz");
