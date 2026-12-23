@@ -72,9 +72,17 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Actual Windows desktop build/package verification.
 - [x] README contains supported variants, setup/build/test steps and known limitations.
 
+## Phase 5 — Library redesign
+- [x] Home with local cover artwork, explicit resume, recent additions and folder shortcuts.
+- [x] Collapsible sidebar, favorites, reading history, scoped search and preserved folder navigation.
+- [x] Book details, background toggle, packaged typography and responsive compact layout.
+- [ ] Check Windows display scaling and contrast with a varied personal collection.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Phase 5 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51422650640) | Passed | Packaged Folio.exe, both desktop suites, ZIP, in-place update integration and live upgrade from v0.3.2 to public v0.6.0. |
+| Phase 5 Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 28 tests and both desktop suites. Verified backdrop pixels, reading position, font loading, details, sidebar and 480/1280 layouts. Supplemental offline Chromium reload with long title, nested folders, compact sidebar persistence and favorites at 480/1400. |
 | Gold book icon v0.5.1 | [Windows packaging and public upgrade](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51420976150), Linux packaged suites | Passed | Verified the saved Windows icon images, welcome artwork, both desktop suites and live upgrade from v0.3.2. Visual taskbar and pin-cache behavior remain manual checks. |
 | Phase 4 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51414980634) | Passed | Both packaged suites, ZIP and updater checks passed. Published unsigned v0.5.0. The v0.3.2 updater installed the public build in place and left no staging files. |
 | Phase 4 Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 23 core and 5 updater tests. Both packaged suites passed, including EPUB position after reflow and reopen, restricted resources, real archives, per-book crop and rotation, shortcuts, cache clearing and folder removal. |
@@ -99,5 +107,5 @@ Checked items have evidence below. Combined items remain open when a component s
 | Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, non-solid compressed RAR from WinRAR, access-denied paths, physical trackpad, scaling, long-session performance, clean-PC extraction. |
 
 ## Optional after core is polished
-- [ ] Subtle optional darkened cover-derived background.
+- [x] Subtle optional darkened cover-derived background on Home.
 - [ ] Additional formats only after dependency, security and fixture verification.
