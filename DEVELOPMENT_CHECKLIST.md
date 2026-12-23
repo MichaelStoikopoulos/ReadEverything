@@ -25,7 +25,7 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Recover a cover and navigate past a damaged first comic page.
 - [x] Test stable release selection, unexpected URLs, SHA-256 mismatch and overwrite protection.
 - [x] Verify in-place updates with the packaged Windows launcher and release ZIP.
-- [ ] Verify a live in-place upgrade between two published versions on Windows.
+- [x] Verify a live in-place upgrade between two published versions on Windows.
 
 ## Phase 2 — Reader
 - [x] Pure black canvas independent of interface theme; no geometry jumps.
@@ -45,15 +45,17 @@ Checked items have evidence below. Combined items remain open when a component s
 - [ ] Verify sustained smoothness, physical gestures and keyboard focus across Windows hardware.
 
 ## Phase 3 — Library
-- [ ] Watch create/rename/move/remove and debounce noisy events.
-- [ ] Handle partially copied files; reconcile missed events; manual rescan.
-- [ ] Preserve location, scroll and progress when updating; best-effort move recognition.
-- [ ] Thumbnail cache; lazy and virtualized covers; bounded memory and cancellation.
-- [ ] Search and sort by title/add date/recently read/progress.
-- [ ] Unread/reading/completed/favorite filters; grid size control.
-- [ ] Favorites, bookmarks, read/unread, history and Continue reading across restarts.
-- [ ] Drag/drop, context actions, reveal original in file explorer.
-- [ ] Profile realistic large fixture library.
+- [x] Watch create/rename/move/remove and debounce noisy events.
+- [x] Handle partially copied files; reconcile missed events; manual rescan.
+- [x] Preserve location, scroll and progress when updating; best-effort move recognition.
+- [x] Thumbnail cache; lazy and virtualized covers; bounded memory and cancellation.
+- [x] Search and sort by title/add date/recently read/progress.
+- [x] Unread/reading/completed/favorite filters; grid size control.
+- [x] Favorites, bookmarks, read/unread, history and Continue reading across restarts.
+- [x] Drop a local comic, use context actions and hand the verified original path to the OS reveal command.
+- [ ] Manually verify Explorer selection and folder drops from the Windows desktop.
+- [x] Profile a generated 1,000-book library with real compressed CBZ files.
+- [ ] Benchmark a large mixed collection on user hardware.
 
 ## Phase 4 — Formats and polish
 - [ ] EPUB pagination, typography, optional continuous mode and exact location persistence.
@@ -86,7 +88,11 @@ Checked items have evidence below. Combined items remain open when a component s
 | v0.3.0 Linux x64 | xvfb-run -a node dist/tests/smoke.js after tsc and build | Passed | Checked rendered dimensions for height, original size and custom zoom, alignment, gap, margins, automatic pairing and resize from 1280×800 to 520×700. |
 | v0.3.1 Linux x64 and [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51330312939) | npm run check, npm test and packaged Electron smoke | Passed | Verified switch dimensions, speed limits, 0.5× persistence across reopen, 640 ms animation, instant turns with animations off and reset to 1×. Visually inspected settings on Linux. |
 | v0.3.2 Linux x64 and [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51332273539) | npm run check, npm test and npm run package | Passed | 23 tests including rollback on a simulated move failure, file preservation and conflict detection. Windows ran the batch launcher on a disposable installation with local GitHub responses and the built ZIP. Verified updated files, unchanged personal file and no leftover update directory. |
-| Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, non-solid compressed RAR from WinRAR, access-denied paths, physical trackpad, scaling, long-session performance, clean-PC extraction and live upgrade. |
+| v0.4.0 Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 21 core and five updater tests. Watch events, partial writes, rename into a subfolder, deletion, favorite, bookmark jump, mark read/unread, search, resume and real file drop. Version 2 database migration and sorting tested. |
+| v0.4.0 Linux x64 | Packaged library profile and separate Electron restart probe | Passed | 1,000 tiny three-page CBZ files at 1152×800. 24 tiles mounted initially. 8.23 s in the final run including fixture writes, watcher delay, first cover, scroll and last cover. Scroll held on rename. Confirmed history, resume, favorites and bookmarks after relaunch. Intercepted OS reveal call to verify its path and tested folder drop, manual refresh, missing root recovery, cover resizing, file creation during reading and 10 immediate PDF resumes. |
+| v0.4.0 [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51336252805) | npm run check, npm test, npm run package | Passed | 26 tests, packaged reading and library checks including 1,000 generated books, archive verification and disposable upgrade using local responses. |
+| v0.4.0 [Live Windows upgrade](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51336252805/job/158597463431) | Released v0.3.2 Update Folio.cmd against GitHub Releases | Passed | Verified installed version 0.4.0 at the original path and absence of leftover staging directories. |
+| Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, non-solid compressed RAR from WinRAR, access-denied paths, physical trackpad, scaling, long-session performance, clean-PC extraction. |
 
 ## Optional after core is polished
 - [ ] Subtle optional darkened cover-derived background.
