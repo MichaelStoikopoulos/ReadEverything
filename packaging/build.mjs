@@ -1,3 +1,4 @@
+import { embedIcon } from "./icon.mjs";
 import { testUpgrade } from "./windows-test.mjs";
 import {
   cp,
@@ -31,6 +32,7 @@ await rename(
   join(folder, win ? "electron.exe" : "electron"),
   join(folder, exe),
 );
+if (win) await embedIcon(join(folder, exe));
 await mkdir(notices);
 await mkdir(app, { recursive: true });
 for (const part of [

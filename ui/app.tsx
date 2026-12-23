@@ -10,7 +10,6 @@ import {
   Folder,
   ImageOff,
   RefreshCw,
-  LibraryBig,
   Settings,
   Search,
   Heart,
@@ -365,25 +364,7 @@ function App() {
         )}
         {!roots.length ? (
           <section className="welcome">
-            <svg
-              width="104"
-              height="96"
-              viewBox="0 0 104 96"
-              aria-hidden="true"
-            >
-              <path
-                fill="#576679"
-                d="M5 19h36l11 9 11-9h36v62H63L52 88 41 81H5z"
-              />
-              <path
-                fill="#a3b7ce"
-                d="M12 12l29 4 11 12v58L39 75 12 71zM92 12l-29 4-11 12v58l13-11 27-4z"
-              />
-              <path
-                fill="#e1e9f2"
-                d="M22 4q23 3 29 24v54Q40 64 22 63zM82 4Q59 7 53 28v54q11-18 29-19z"
-              />
-            </svg>
+            <img src="./assets/folio.png" width="104" height="104" alt="" />
             <h1>Folio</h1>
             <small>v{pkg.version}</small>
             <p>
@@ -404,7 +385,7 @@ function App() {
         ) : (
           <>
             <header>
-              <LibraryBig size={21} />
+              <img src="./assets/folio.png" width="26" height="26" alt="" />
               <b>Folio</b>
               <small>v{pkg.version}</small>
               <label className="find">

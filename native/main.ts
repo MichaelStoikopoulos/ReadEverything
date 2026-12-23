@@ -18,6 +18,7 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true },
   },
 ]);
+if (process.platform === "win32") app.setAppUserModelId("Folio.Desktop");
 void app.whenReady().then(async () => {
   const origin = "folio://local/";
   const dist = join(app.getAppPath(), "dist");
@@ -63,6 +64,7 @@ void app.whenReady().then(async () => {
     pending.clear();
   });
   const win = new BrowserWindow({
+    icon: join(dist, "assets/folio.png"),
     width: 1152,
     height: 800,
     minWidth: 480,

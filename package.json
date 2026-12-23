@@ -1,7 +1,7 @@
 {
   "name": "folio",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "main": "dist/native/main.js",
   "type": "module",
   "dependencies": {
@@ -23,6 +23,7 @@
     "pdf-lib": "^1.17.1",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
+    "resedit": "3.1.1",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0",

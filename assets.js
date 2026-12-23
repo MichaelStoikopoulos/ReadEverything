@@ -5,3 +5,4 @@ for (const name of ["cmaps", "iccs", "standard_fonts", "wasm"]) {
     filter: (path) => !path.includes("quickjs"),
   });
 }
+await cp("branding/folio.png", "dist/assets/folio.png");

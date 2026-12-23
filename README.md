@@ -2,6 +2,8 @@
 
 An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.5.0 adds EPUB, CB7, CBT, ZIP and RAR reading, library management and reader customization.
 
+Version 0.5.1 uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
+
 ## Windows x64 quick start
 
 1. Download [Folio-Windows-x64.zip](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest/download/Folio-Windows-x64.zip) from [GitHub Releases](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest). The portable build includes its runtime. No Node.js or administrator installation is required.
@@ -110,6 +112,8 @@ Electron 42.11.18 provides the native picker and a consistent Chromium renderer.
 - `native/main.ts` serves only bundled assets, permits fullscreen for the local window, blocks other permission requests, navigation, popups and network loads, and checks IPC senders. An isolated preload exposes typed library and reading operations. The renderer cannot supply arbitrary filesystem paths.
 - `native/worker.ts` runs scans, Node SQLite persistence and archive requests off the window thread. The library skips symbolic links and checks resolved paths before reads. The application never writes to the original books.
 - `ui/document.ts` adapts comics and PDFs to a common page interface. Two concurrent cover jobs, a current spread and adjacent pairs and coalesced navigation bound routine work. `ui/layout.ts` calculates page pairs and dimensions. `ui/stage.ts` keeps the outgoing frame until the replacement is ready. A charcoal shelf, pale blue accents, compact Lucide controls and a separate black reading surface keep artwork central. Reference screenshots are design guidance only.
+
+The Windows packaging step uses resedit 3.1.1 (MIT, build only) to embed the ten sizes in `branding/folio.ico` into the staged Folio.exe. It checks the saved resources before packaging. The window and library use `branding/folio.png` from the same vector artwork in `branding/folio.svg`.
 
 Exact dependencies are locked in `package-lock.json`. Electron and React use MIT terms, Chromium includes third-party notices, Lucide uses ISC and inherited icon notices, PDF.js 6.5.438 uses Apache-2.0 with separate bundled asset licenses. The MIT wrapper `7zip-bin-full` 26.6.0 supplies 7-Zip 26.06. Its binaries carry LGPL, BSD and unRAR restrictions including restrictions on recreating RAR compression. The Windows package includes notices, matching 7-Zip sources, the executable and DLL. UnRAR restrictions also apply to the fallback decoder. A ZIP-only library would not decode CBR.
 

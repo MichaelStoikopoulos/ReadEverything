@@ -43,6 +43,11 @@ try {
   const { version } = JSON.parse(await readFile("package.json", "utf8"));
   await page.getByText("v" + version, { exact: true }).waitFor();
   await page.getByText("Choose folder").waitFor();
+  await page.waitForFunction(
+    () =>
+      document.querySelector<HTMLImageElement>(".welcome img")?.naturalWidth ===
+      256,
+  );
   // Let the compositor present the first frame before capture on Xvfb.
   await page.evaluate(
     () =>
