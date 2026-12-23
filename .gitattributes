@@ -5,3 +5,4 @@
 *.css text eol=lf
 *.cbr binary
 *.7z binary
+*.md text eol=lf

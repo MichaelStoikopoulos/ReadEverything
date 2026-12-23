@@ -15,6 +15,6 @@ jobs:
       - name: Install using the Windows launcher
         shell: cmd
         run: call "Start Folio.cmd" --install-only
-      - run: npm run check
-      - run: npm test
-      - run: npm run smoke
+      - run: ./.github/check.ps1 check
+      - run: ./.github/check.ps1 test
+      - run: ./.github/check.ps1 smoke
