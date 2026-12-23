@@ -157,9 +157,10 @@ h2 {
   margin: 0;
   overflow-wrap: anywhere;
 }
-input {
+.heading input,
+.options input[type="range"] {
   width: 90px;
-  height: 4px;
+  height: 28px;
 }
 .grid {
   display: grid;
@@ -392,6 +393,69 @@ footer small {
   border-radius: 5px;
   padding: 5px;
   width: 150px;
+}
+.motion-toggle {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  cursor: pointer;
+}
+.motion-toggle input {
+  appearance: none;
+  margin: 0;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 20px;
+  background: #565d66;
+}
+.motion-toggle input::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 140ms;
+}
+.motion-toggle input:checked {
+  background: var(--blue);
+}
+.motion-toggle input:checked::before {
+  transform: translateX(20px);
+  background: #152234;
+}
+.options .turn-speed {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0;
+  margin: 6px 0;
+}
+.turn-speed span {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+.options .turn-speed input[type="range"] {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 0;
+}
+.turn-speed small:last-child {
+  text-align: right;
+}
+.turn-speed:has(:disabled) {
+  opacity: 0.6;
+}
+.turn-speed input:disabled {
+  cursor: default;
+}
+.motion-note {
+  display: none;
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-note {
+    display: block;
+  }
 }
 .options button {
   width: 100%;

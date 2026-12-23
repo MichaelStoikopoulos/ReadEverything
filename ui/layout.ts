@@ -9,6 +9,7 @@ export type Settings = {
   gap: number;
   align: "Left" | "Center" | "Right";
   animate: boolean;
+  turnSpeed: number;
 };
 export const defaults: Settings = {
   layout: "Single",
@@ -19,6 +20,7 @@ export const defaults: Settings = {
   gap: 0,
   align: "Center",
   animate: true,
+  turnSpeed: 1,
 };
 export function preferences(): Settings {
   try {
@@ -42,7 +44,15 @@ export function preferences(): Settings {
       saved.gap <= 64 &&
       [saved.zoom, saved.margin, saved.gap].every(Number.isFinite)
     )
-      return saved;
+      return {
+        ...saved,
+        turnSpeed:
+          Number.isFinite(saved.turnSpeed) &&
+          saved.turnSpeed >= 0.5 &&
+          saved.turnSpeed <= 2
+            ? saved.turnSpeed
+            : defaults.turnSpeed,
+      };
   } catch {
     /* Storage may be disabled. */
   }

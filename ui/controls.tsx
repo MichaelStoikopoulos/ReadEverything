@@ -79,14 +79,35 @@ export function Options({
           <span>{s[key]} px</span>
         </label>
       ))}
-      <label>
+      <label className="motion-toggle">
         Animate turns
         <input
           type="checkbox"
+          role="switch"
           checked={s.animate}
           onChange={(e) => change({ ...s, animate: e.target.checked })}
         />
       </label>
+      <label className="turn-speed">
+        Page turn speed
+        <span>{s.turnSpeed.toFixed(1)}×</span>
+        <input
+          aria-label="Page turn speed"
+          type="range"
+          min="0.5"
+          max="2"
+          step="0.1"
+          aria-valuetext={s.turnSpeed.toFixed(1) + " times normal speed"}
+          disabled={!s.animate}
+          value={s.turnSpeed}
+          onChange={(e) => change({ ...s, turnSpeed: +e.target.value })}
+        />
+        <small>Slower</small>
+        <small>Faster</small>
+      </label>
+      <small className="motion-note">
+        System reduced motion is on. Turns are instant.
+      </small>
       <button onClick={() => change(defaults)}>Reset reading settings</button>
     </section>
   );

@@ -19,8 +19,51 @@ export async function readerChecks(page: Page) {
       indices.join(","),
     );
   };
+  console.log("Testing page turn motion");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await open();
   await expectPages(0);
+  await surface.click();
+  await button("Reading settings").click();
+  const speed = page.getByRole("slider", { name: "Page turn speed" });
+  const motion = page.getByRole("switch", { name: "Animate turns" });
+  const bounds = (await motion.boundingBox())!;
+  assert.ok(bounds.width >= 44 && bounds.height >= 24);
+  assert.equal(await speed.inputValue(), "1");
+  await speed.press("Home");
+  await button("Reading settings").click();
+  await keys.press("Escape");
+  await open();
+  await expectPages(0);
+  await surface.click();
+  await button("Reading settings").click();
+  assert.equal(await speed.inputValue(), "0.5");
+  await button("Next page").click();
+  await expectPages(1);
+  assert.equal(
+    await surface.evaluate(
+      (node) =>
+        node.lastElementChild!.getAnimations()[0]?.effect?.getTiming().duration,
+    ),
+    640,
+  );
+  await speed.press("End");
+  assert.equal(await speed.inputValue(), "2");
+  await motion.click();
+  assert.ok(await speed.isDisabled());
+  await button("Previous page").click();
+  await expectPages(0);
+  assert.equal(
+    await surface.evaluate(
+      (node) => node.getAnimations({ subtree: true }).length,
+    ),
+    0,
+  );
+  await button("Reset reading settings").click();
+  assert.ok(await motion.isChecked());
+  assert.equal(await speed.inputValue(), "1");
+  await button("Reading settings").click();
+  await surface.click();
   await keys.press("ArrowRight");
   await expectPages(1);
   await surface.click();

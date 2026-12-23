@@ -89,11 +89,21 @@ export function stage(
     ) {
       node.prepend(previous);
       const d = Math.sign(target - current) * (settings.rtl ? -1 : 1);
-      const timing = { duration: 180, easing: "cubic-bezier(.22,.68,.26,1)" };
-      const at = (x: number) => ({ transform: "translateX(" + x * 100 + "%)" });
-      frame.animate([at(d), at(0)], timing);
-      const leaving = previous.animate([at(0), at(-d)], timing);
-      leaving.onfinish = () => previous.remove();
+      // Keep the old page opaque under the incoming one to avoid a dip to black.
+      const timing = {
+        duration: Math.round(320 / settings.turnSpeed),
+        easing: "ease-in-out",
+      };
+      const at = (x: number) => ({ transform: "translateX(" + x * 16 + "px)" });
+      const incoming = frame.animate(
+        [
+          { ...at(d), opacity: 0 },
+          { ...at(0), opacity: 1 },
+        ],
+        timing,
+      );
+      previous.animate([at(0), at(-d)], timing);
+      incoming.onfinish = () => previous.remove();
     }
     current = target;
     dirty = false;
@@ -165,8 +175,16 @@ export function stage(
   return {
     position: () => current,
     configure(s: Settings) {
+      const redraw = (Object.keys(defaults) as (keyof Settings)[]).some(
+        (key) =>
+          key !== "turnSpeed" && key !== "animate" && s[key] !== settings[key],
+      );
       settings = s;
-      resize();
+      if (redraw) resize();
+      else if (!s.animate) {
+        for (const animation of node.getAnimations({ subtree: true }))
+          animation.finish();
+      }
     },
     seek(i: number) {
       pending.length = 0;
