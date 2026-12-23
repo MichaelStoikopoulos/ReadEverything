@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for local comics and PDFs. Version 0.3.0 adds two-page layouts, manga direction, thumbnail scrubbing, fit controls, panning and fullscreen to the portable reader.
+An offline desktop reader for local comics and PDFs. Version 0.3.1 adds gentler page turns and adjustable animation speed.
 
 ## Windows x64 quick start
 
@@ -44,7 +44,7 @@ Click the page or press Enter on the canvas to reveal the controls. Open the sli
 - **Double** pairs pages 1–2, 3–4 and so on. **Separate cover** starts with page 1 alone. **Automatic** uses the separate-cover layout when the window is at least 1.25 times as wide as it is tall and single pages otherwise. If either page is landscape or unreadable, its pair splits into individual turns. Switching layouts keeps the selected page, including the second page of a pair.
 - **Manga mode** reverses page placement, horizontal arrows and slide direction. Wheel down and Space still advance. The page slider follows numerical order. Progress tracks the selected page within a spread.
 - Choose whole page, height, width, original size or custom zoom (25–400% of natural dimensions). Adjust alignment, margins and the gap between pages. Drag the artwork to pan. Custom zoom or overflowing artwork reserves wheel input for panning. Use arrow keys, Space or the footer buttons to turn. Raster resolution is capped at 3,072 pixels on the long edge, so high zoom can look soft.
-- Disable **Animate turns** for instant changes. System reduced motion also disables slides. Rotation, border cropping, per-book overrides, favorites and bookmarks remain future work.
+- **Page turn speed** controls a short 16-pixel slide with a fade. Start at 1× (320 ms), move left to slow down (0.5×, 640 ms) or right to speed up (2×, 160 ms). The speed is saved locally. Switching **Animate turns** off keeps the selected speed for later and makes turns instant. The system reduced-motion setting always takes priority. Rotation, border cropping, per-book overrides, favorites and bookmarks remain future work.
 
 The current page is saved after it renders. Roots, cached thumbnails and zero-based positions live in `library.sqlite` in Electron's userData directory (normally `%APPDATA%\folio` on Windows). Identity is based on the canonical file path. Moving or renaming a book can lose its association. Replacing it at the same path can reuse a position. A missing root retains its records.
 
@@ -92,7 +92,7 @@ Run `npm run package` on Windows x64 after `npm ci`. This requires network acces
 
 ### Windows acceptance
 
-1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51328524342) passed the launcher install, static checks, 20 tests, packaged Folio.exe desktop test and ZIP integrity check for v0.3.0. The remaining steps require manual verification.
+1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51330312939) passed the launcher install, static checks, 20 tests, packaged Folio.exe desktop test and ZIP integrity check for v0.3.1. The remaining steps require manual verification.
 2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 6 is ZIP named CBR, Book 7 is 7z named CBR, Book 8 is RAR5 named CBZ, Book 10 is CBZ, and Print and Print copy are PDFs with different extensions. Expect red, green, blue in sequence. Broken should show a recoverable error. The desktop suite also creates a five-page CBZ with a wide third page for spread tests.
 3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check distinct encrypted and multipart errors. Compare source hashes with PowerShell `Get-FileHash` before and after.
 4. Disconnect the network, restart, verify exact resume and test physical mouse and precision trackpad input, rapid reversals, slider focus, keyboard-only use and reduced motion. Check small and maximized windows at 100%, 125%, 150% and 200% scaling. Profile long sessions and large libraries on real hardware before making frame-rate claims.
