@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for local comics and PDFs. Version 0.3.1 adds gentler page turns and adjustable animation speed.
+An offline desktop reader for local comics and PDFs. Version 0.3.2 adds in-place Windows updates.
 
 ## Windows x64 quick start
 
@@ -10,7 +10,15 @@ An offline desktop reader for local comics and PDFs. Version 0.3.1 adds gentler 
 
 ### Updating
 
-Close Folio and double-click **Update Folio.cmd** in its folder whenever you want to check for a new stable release. This is the only update check. It contacts GitHub, downloads the complete newer ZIP if available, compares its SHA-256 with GitHub's release metadata and opens a new sibling folder. Run **Folio.exe** there and update any shortcuts. The old copy stays in place. Use a writable parent folder with space for both copies and the download. If updating fails, the release link above also works for manual upgrades. The checksum verifies file integrity and does not provide publisher signing.
+**From v0.3.1 or earlier** — Run your old **Update Folio.cmd** once. It still creates a separate folder. Open **Folio.exe** in the new folder, confirm v0.3.2 or newer and check your library. Point any shortcuts to this copy once. Older folders are yours to keep or remove after checking for personal files. Avoid merging two releases because leftover files inside managed folders can block future updates.
+
+**From v0.3.2 onward** — Close Folio, double-click **Update Folio.cmd** and wait for it to finish. Reopen the same **Folio.exe** or shortcut. The path stays fixed even if the folder name contains an older version number. Check the version inside the app. No update check runs while reading.
+
+The updater downloads the full newer ZIP from GitHub into temporary space inside this writable folder. It compares SHA-256 with GitHub release metadata, checks the package version and validates the installed and incoming files against their respective manifests. The checksum verifies file integrity and does not provide publisher signing. Allow room for the archive, extracted app and temporary runtime.
+
+Folio replaces managed components in place and removes its temporary backup after success. Personal files alongside Folio are left alone. Keep books outside managed subfolders such as `resources`, `locales` and `notices`. Changes inside a managed component block the update. Settings, library and progress remain in the local user profile.
+
+If a file move fails, the updater tries to reverse completed moves. A power loss or forced termination can interrupt recovery. Keep any reported recovery folder and extract a fresh full ZIP to a clean directory if needed. A future release that changes the batch launcher itself also requires manual extraction.
 
 ## Run from source
 
@@ -88,11 +96,11 @@ The check runs strict type checking, ESLint and Prettier. Core tests cover real 
 
 ### Packaging
 
-Run `npm run package` on Windows x64 after `npm ci`. This requires network access to retrieve the Electron runtime and pinned 7-Zip sources. It builds and smoke-tests the staged executable, then creates and tests `out/Folio-Windows-x64.zip`. On Linux x64, `xvfb-run -a npm run package` tests the staged Linux app only. For maintainers, manually dispatch Windows desktop checks on main with the publish option after bumping the version to publish the tested ZIP. Ordinary pushes run checks only.
+Run `npm run package` on Windows x64 after `npm ci`. This requires network access to retrieve the Electron runtime and pinned 7-Zip sources. It builds and smoke-tests the staged executable, then creates and tests `out/Folio-Windows-x64.zip`. The Windows integration test runs the batch launcher in a disposable copy using that ZIP and local substitutes for the two GitHub responses. On Linux x64, `xvfb-run -a npm run package` tests the staged Linux app only. For maintainers, manually dispatch Windows desktop checks on main with the publish option after bumping the version to publish the tested ZIP. Ordinary pushes run checks only.
 
 ### Windows acceptance
 
-1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51330312939) passed the launcher install, static checks, 20 tests, packaged Folio.exe desktop test and ZIP integrity check for v0.3.1. The remaining steps require manual verification.
+1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51332273539) passed the launcher install, static checks, 23 tests, packaged Folio.exe desktop test, ZIP integrity check and in-place update test for v0.3.2. The remaining steps require manual verification.
 2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 6 is ZIP named CBR, Book 7 is 7z named CBR, Book 8 is RAR5 named CBZ, Book 10 is CBZ, and Print and Print copy are PDFs with different extensions. Expect red, green, blue in sequence. Broken should show a recoverable error. The desktop suite also creates a five-page CBZ with a wide third page for spread tests.
 3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check distinct encrypted and multipart errors. Compare source hashes with PowerShell `Get-FileHash` before and after.
 4. Disconnect the network, restart, verify exact resume and test physical mouse and precision trackpad input, rapid reversals, slider focus, keyboard-only use and reduced motion. Check small and maximized windows at 100%, 125%, 150% and 200% scaling. Profile long sessions and large libraries on real hardware before making frame-rate claims.

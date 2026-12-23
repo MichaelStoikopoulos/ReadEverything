@@ -24,7 +24,8 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Read PDFs in bounded ranges and navigate a 128 MiB document.
 - [x] Recover a cover and navigate past a damaged first comic page.
 - [x] Test stable release selection, unexpected URLs, SHA-256 mismatch and overwrite protection.
-- [ ] Verify a live side-by-side upgrade between two releases on Windows.
+- [x] Verify in-place updates with the packaged Windows launcher and release ZIP.
+- [ ] Verify a live in-place upgrade between two published versions on Windows.
 
 ## Phase 2 — Reader
 - [x] Pure black canvas independent of interface theme; no geometry jumps.
@@ -84,6 +85,7 @@ Checked items have evidence below. Combined items remain open when a component s
 | v0.3.0 Linux x64 and [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51328524342) | npm run check, npm test, npm run package (Linux under Xvfb) | Passed | 18 core tests and two updater tests. Packaged reader exercised wide pages, RTL, saved spread anchor, fit-width wheel and drag panning, slider thumbnail and delayed seek, fast reversals, idle hiding and F11/Escape. Windows ZIP integrity passed. |
 | v0.3.0 Linux x64 | xvfb-run -a node dist/tests/smoke.js after tsc and build | Passed | Checked rendered dimensions for height, original size and custom zoom, alignment, gap, margins, automatic pairing and resize from 1280×800 to 520×700. |
 | v0.3.1 Linux x64 and [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51330312939) | npm run check, npm test and packaged Electron smoke | Passed | Verified switch dimensions, speed limits, 0.5× persistence across reopen, 640 ms animation, instant turns with animations off and reset to 1×. Visually inspected settings on Linux. |
+| v0.3.2 Linux x64 and [Windows x64 CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51332273539) | npm run check, npm test and npm run package | Passed | 23 tests including rollback on a simulated move failure, file preservation and conflict detection. Windows ran the batch launcher on a disposable installation with local GitHub responses and the built ZIP. Verified updated files, unchanged personal file and no leftover update directory. |
 | Pending | Windows and hardware checks in README | Unverified | Native picker, sandboxed interactive launch, non-solid compressed RAR from WinRAR, access-denied paths, physical trackpad, scaling, long-session performance, clean-PC extraction and live upgrade. |
 
 ## Optional after core is polished
