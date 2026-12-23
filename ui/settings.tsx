@@ -173,6 +173,9 @@ export function SettingsPanel({
               patch({ brightness: n }),
             )}
             {range("Cover size", size, 112, 240, resize, " px")}
+            {toggle("Home cover background", p.backdrop, (backdrop) =>
+              patch({ backdrop }),
+            )}
             {toggle("Interface animations", p.motion, (motion) =>
               patch({ motion }),
             )}

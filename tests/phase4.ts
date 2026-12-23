@@ -44,6 +44,7 @@ try {
       .filter({ has: page.getByText(name, { exact: true }) });
   const key = (name: string) => page.keyboard.press(name);
   await button("Choose folder").click();
+  await button("Library").click();
   await page.locator(".tile").click();
   for (const name of ["Archive", "Seven", "Bundle", "Panels"]) {
     console.log("Reading", name);
@@ -154,6 +155,71 @@ try {
   await key("n");
   await page.locator(".sheet:last-child canvas[data-index='1']").waitFor();
   await key("Escape");
+  console.log("Testing cinematic home");
+  await button("Home").click();
+  await page.locator(".feature h1").filter({ hasText: "Seven" }).waitFor();
+  await page.locator(".jacket canvas").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(
+    await page.evaluate(() => {
+      const source =
+        document.querySelector<HTMLCanvasElement>(".jacket canvas")!;
+      const background =
+        document.querySelector<HTMLCanvasElement>(".backdrop-art")!;
+      return (
+        source.toDataURL() === background.toDataURL() &&
+        document.fonts.check('16px "Manrope Variable"') &&
+        document.fonts.check('36px "Cormorant Garamond Variable"')
+      );
+    }),
+  );
+  await page.screenshot({ path: join(profile, "home.png") });
+  await button("Toggle sidebar").click();
+  await page.locator("aside.compact").waitFor();
+  await button("Toggle sidebar").click();
+  await button("Settings").click();
+  await page.getByLabel("Theme", { exact: true }).selectOption("Dark");
+  await button("Close settings").click();
+  for (const [width, height] of [
+    [480, 480],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(
+      await page
+        .locator(".home .shelf")
+        .evaluate((el) => el.scrollWidth === el.clientWidth),
+    );
+    await page.screenshot({ path: join(profile, "home-" + width + ".png") });
+  }
+  await button("Resume reading").click();
+  await page.locator(".sheet canvas[data-index='1']").waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => !!document.elementFromPoint(200, 20)?.closest(".reader"),
+    ),
+  );
+  await key("Escape");
+  await button("Actions for Seven").click();
+  await button("Book details").click();
+  await page
+    .getByRole("dialog", { name: "Book details" })
+    .getByText(/Page 2 of 3/)
+    .waitFor();
+  await button("Close").click();
+  await button("History").click();
+  await title("Seven").waitFor();
+  await button("Home").click();
+  await page.getByRole("searchbox").fill("Seven");
+  await title("Seven").waitFor();
+  await page.getByRole("searchbox").fill("");
+  await page.locator(".folder-row button").first().click();
+  await title("Seven").waitFor();
+  await button("Home").click();
+  await button("Settings").click();
+  await page.getByRole("switch", { name: "Home cover background" }).click();
+  await button("Close settings").click();
+  await page.locator(".backdrop-art").waitFor({ state: "detached" });
   await button("Settings").click();
   const dialog = page.locator("dialog");
   await dialog.getByRole("button", { name: "Library", exact: true }).click();

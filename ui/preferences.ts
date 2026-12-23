@@ -10,6 +10,7 @@ export const standard = {
   fullscreen: "",
   library: "",
   motion: true,
+  backdrop: true,
   font: 20,
   spacing: 1.6,
   family: "Georgia",

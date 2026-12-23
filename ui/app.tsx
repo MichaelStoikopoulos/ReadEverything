@@ -8,7 +8,6 @@ import {
   ChevronRight,
   FolderPlus,
   Folder,
-  ImageOff,
   RefreshCw,
   Settings,
   Search,
@@ -19,52 +18,14 @@ import {
 import { collect, listing, fraction, type Item } from "./shelf.js";
 import { Grid } from "./grid.js";
 import type { Reading, Change, Book, Folder as Collection } from "../shared.js";
-import { thumbnail } from "./document.js";
+import { Home, Sidebar, Cover, samples, shortcuts, progress } from "./home.js";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/cormorant-garamond";
 import { Ebook } from "./ebook.js";
 import { Reader } from "./reader.js";
 import "./style.css";
+import "./home.css";
 
-function Cover({ book }: { book: Book }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [failure, setFailure] = useState("");
-  useEffect(() => {
-    const node = ref.current!;
-    let cancel: (() => void) | undefined;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        cancel?.();
-        if (!entry.isIntersecting) {
-          node.querySelector("canvas")?.remove();
-          return;
-        }
-        setFailure("");
-        cancel = thumbnail(book, (canvas, error) => {
-          if (canvas) node.replaceChildren(canvas);
-          else setFailure(error ?? "Cover unavailable");
-        });
-      },
-      { rootMargin: "240px" },
-    );
-    observer.observe(node);
-    return () => {
-      observer.disconnect();
-      cancel?.();
-    };
-  }, [book.id, book.version]);
-  return (
-    <span ref={ref} className="cover" title={failure || undefined}>
-      {failure && <ImageOff aria-label={failure} />}
-    </span>
-  );
-}
-function samples(folder: Collection, result: Book[] = []) {
-  for (const child of folder.children) {
-    if (result.length >= 3) break;
-    if ("children" in child) samples(child, result);
-    else result.push(child);
-  }
-  return result;
-}
 function Tile({
   item,
   enter,
@@ -146,6 +107,8 @@ function Tile({
 
 appearance(loadPrefs());
 function App() {
+  const [home, setHome] = useState(true);
+  const [details, inspect] = useState<Book>();
   const [panel, showPanel] = useState(false);
   const settingsButton = (
     <button
@@ -154,6 +117,7 @@ function App() {
       onClick={() => showPanel(true)}
     >
       <Settings size={18} />
+      <span>Settings</span>
     </button>
   );
   const [roots, setRoots] = useState<Collection[]>([]);
@@ -185,6 +149,7 @@ function App() {
     return result;
   }
   function open(item: Book, page?: number) {
+    inspect(undefined);
     reading.current = true;
     popup(undefined);
     const saved = latest.current.get(item.id) ?? item;
@@ -280,6 +245,7 @@ function App() {
     order("Title");
   }
   function navigate(path: Collection[]) {
+    setHome(false);
     setTrail(path);
     reset();
     grid.current?.scrollTo(0, 0);
@@ -287,6 +253,8 @@ function App() {
   const current = trail.at(-1);
   const items = listing(current?.children ?? roots, query, filter, sort);
   const filtered = !!query.trim() || filter !== "All books";
+  const onHome = home && !filtered;
+  const paths = shortcuts(roots);
   const count = filtered
     ? items.length
     : (current?.count ?? roots.reduce((n, r) => n + r.count, 0));
@@ -383,174 +351,252 @@ function App() {
             {error && <p role="alert">{error}</p>}
           </section>
         ) : (
-          <>
-            <header>
-              <img src="./assets/folio.png" width="26" height="26" alt="" />
-              <b>Folio</b>
-              <small>v{pkg.version}</small>
-              <label className="find">
-                <Search size={16} />
-                <input
-                  ref={field}
-                  type="search"
-                  aria-label="Search books"
-                  placeholder="Search books"
-                  value={query}
-                  onChange={(e) => {
-                    search(e.target.value);
-                    grid.current?.scrollTo(0, 0);
-                  }}
-                />
-              </label>
-              {busy && <small role="status">Scanning…</small>}
-              <button
-                title="Rescan library"
-                aria-label="Rescan library"
-                disabled={busy}
-                onClick={() => scan()}
-              >
-                <RefreshCw size={16} />
-              </button>
-              {settingsButton}
-              {choose}
-            </header>
-            <div className="shelf" ref={grid}>
-              <nav aria-label="Breadcrumbs">
-                {current && (
-                  <button
-                    aria-label="Back"
-                    onClick={() => navigate(trail.slice(0, -1))}
-                  >
-                    <ArrowLeft size={17} />
-                  </button>
-                )}
-                <button onClick={() => navigate([])}>Library</button>
-                {trail.map((f, i) => (
-                  <span key={f.id}>
-                    <ChevronRight size={14} />
-                    <button onClick={() => navigate(trail.slice(0, i + 1))}>
-                      {f.name}
-                    </button>
-                  </span>
-                ))}
-              </nav>
-              <div className="tools">
-                <select
-                  aria-label="Filter books"
-                  value={filter}
-                  onChange={(e) => view(e.target.value)}
+          <div className="workspace">
+            <Sidebar
+              paths={paths}
+              navigate={navigate}
+              section={
+                onHome
+                  ? "Home"
+                  : (current?.id ??
+                    (filter === "Favorites"
+                      ? "Favorites"
+                      : filter === "Recently read"
+                        ? "History"
+                        : "Library"))
+              }
+              settings={settingsButton}
+              version={pkg.version}
+              select={(name) => {
+                navigate([]);
+                if (name === "Home") setHome(true);
+                if (name === "History") view("Recently read");
+                if (name === "Favorites") view(name);
+              }}
+            />
+            <div className={onHome ? "pane home" : "pane"}>
+              <header>
+                <label className="find">
+                  <Search size={16} />
+                  <input
+                    ref={field}
+                    type="search"
+                    aria-label="Search books"
+                    placeholder={
+                      current ? "Search this folder" : "Search your library…"
+                    }
+                    value={query}
+                    onChange={(e) => {
+                      search(e.target.value);
+                      grid.current?.scrollTo(0, 0);
+                    }}
+                  />
+                </label>
+                {busy && <small role="status">Scanning…</small>}
+                <button
+                  title="Rescan library"
+                  aria-label="Rescan library"
+                  disabled={busy}
+                  onClick={() => scan()}
                 >
-                  {[
-                    "All books",
-                    "Unread",
-                    "Reading",
-                    "Completed",
-                    "Favorites",
-                    "Bookmarks",
-                    "Continue reading",
-                    "Recently read",
-                  ].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Sort books"
-                  value={sort}
-                  onChange={(e) => order(e.target.value)}
-                >
-                  {["Title", "Date added", "Recently read", "Progress"].map(
-                    (v) => (
-                      <option value={v} key={v}>
-                        Sort by {v.toLowerCase()}
-                      </option>
-                    ),
-                  )}
-                </select>
-                {!current && (
+                  <RefreshCw size={16} />
+                </button>
+                {choose}
+              </header>
+              <div className="shelf" ref={grid}>
+                {onHome ? (
                   <>
-                    <button
-                      aria-pressed={filter === "Continue reading"}
-                      onClick={() =>
-                        view(
-                          filter === "Continue reading"
-                            ? "All books"
-                            : "Continue reading",
-                        )
-                      }
-                    >
-                      Continue reading
-                    </button>
-                    <button
-                      aria-pressed={filter === "Recently read"}
-                      onClick={() =>
-                        view(
-                          filter === "Recently read"
-                            ? "All books"
-                            : "Recently read",
-                        )
-                      }
-                    >
-                      Recently read
-                    </button>
+                    {error && <p role="alert">{error}</p>}
+                    <Home
+                      roots={roots}
+                      paths={paths}
+                      navigate={navigate}
+                      open={open}
+                      background={loadPrefs().backdrop}
+                      render={(item) => (
+                        <Tile
+                          key={item.id}
+                          item={item}
+                          enter={() => open(item)}
+                          show={show}
+                        />
+                      )}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <nav aria-label="Breadcrumbs">
+                      {current && (
+                        <button
+                          aria-label="Back"
+                          onClick={() => navigate(trail.slice(0, -1))}
+                        >
+                          <ArrowLeft size={17} />
+                        </button>
+                      )}
+                      <button
+                        aria-label="Library root"
+                        onClick={() => navigate([])}
+                      >
+                        Library
+                      </button>
+                      {trail.map((f, i) => (
+                        <span key={f.id}>
+                          <ChevronRight size={14} />
+                          <button
+                            onClick={() => navigate(trail.slice(0, i + 1))}
+                          >
+                            {f.name}
+                          </button>
+                        </span>
+                      ))}
+                    </nav>
+                    <div className="tools">
+                      <select
+                        aria-label="Filter books"
+                        value={filter}
+                        onChange={(e) => view(e.target.value)}
+                      >
+                        {[
+                          "All books",
+                          "Unread",
+                          "Reading",
+                          "Completed",
+                          "Favorites",
+                          "Bookmarks",
+                          "Continue reading",
+                          "Recently read",
+                        ].map((v) => (
+                          <option key={v}>{v}</option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Sort books"
+                        value={sort}
+                        onChange={(e) => order(e.target.value)}
+                      >
+                        {[
+                          "Title",
+                          "Date added",
+                          "Recently read",
+                          "Progress",
+                        ].map((v) => (
+                          <option value={v} key={v}>
+                            Sort by {v.toLowerCase()}
+                          </option>
+                        ))}
+                      </select>
+                      {!current && (
+                        <>
+                          <button
+                            aria-pressed={filter === "Continue reading"}
+                            onClick={() =>
+                              view(
+                                filter === "Continue reading"
+                                  ? "All books"
+                                  : "Continue reading",
+                              )
+                            }
+                          >
+                            Continue reading
+                          </button>
+                          <button
+                            aria-pressed={filter === "Recently read"}
+                            onClick={() =>
+                              view(
+                                filter === "Recently read"
+                                  ? "All books"
+                                  : "Recently read",
+                              )
+                            }
+                          >
+                            Recently read
+                          </button>
+                        </>
+                      )}
+                      {filtered && <button onClick={reset}>Clear</button>}
+                    </div>
+                    <div className="heading">
+                      <h2>
+                        {query.trim()
+                          ? "Search results"
+                          : filtered
+                            ? filter
+                            : (current?.name ?? "Collections")}
+                      </h2>
+                      <small>
+                        {count} {count === 1 ? "book" : "books"}
+                      </small>
+                      <div className="space" />
+                      <input
+                        aria-label="Cover size"
+                        title="Cover size"
+                        type="range"
+                        min="112"
+                        max="240"
+                        value={size}
+                        onChange={(e) => {
+                          setSize(+e.target.value);
+                          localStorage.setItem("coverSize", e.target.value);
+                        }}
+                      />
+                    </div>
+                    {error && <p role="alert">{error}</p>}
+                    {current?.unavailable ? (
+                      <p>Folder unavailable. Reconnect it and rescan.</p>
+                    ) : !items.length ? (
+                      <p>
+                        {filtered
+                          ? "No matching books. Try clearing the filters."
+                          : "No supported books here. Add a folder or rescan."}
+                      </p>
+                    ) : null}
+                    <Grid
+                      size={size}
+                      items={items}
+                      render={(item) => (
+                        <Tile
+                          key={item.id}
+                          item={item}
+                          show={show}
+                          enter={() =>
+                            "children" in item
+                              ? navigate([...trail, item])
+                              : open(item)
+                          }
+                        />
+                      )}
+                    />
                   </>
                 )}
-                {filtered && <button onClick={reset}>Clear</button>}
               </div>
-              <div className="heading">
-                <h2>
-                  {query.trim()
-                    ? "Search results"
-                    : filtered
-                      ? filter
-                      : (current?.name ?? "Collections")}
-                </h2>
-                <small>
-                  {count} {count === 1 ? "book" : "books"}
-                </small>
-                <div className="space" />
-                <input
-                  aria-label="Cover size"
-                  title="Cover size"
-                  type="range"
-                  min="112"
-                  max="240"
-                  value={size}
-                  onChange={(e) => {
-                    setSize(+e.target.value);
-                    localStorage.setItem("coverSize", e.target.value);
-                  }}
-                />
-              </div>
-              {error && <p role="alert">{error}</p>}
-              {current?.unavailable ? (
-                <p>Folder unavailable. Reconnect it and rescan.</p>
-              ) : !items.length ? (
-                <p>
-                  {filtered
-                    ? "No matching books. Try clearing the filters."
-                    : "No supported books here. Add a folder or rescan."}
-                </p>
-              ) : null}
-              <Grid
-                size={size}
-                items={items}
-                render={(item) => (
-                  <Tile
-                    key={item.id}
-                    item={item}
-                    show={show}
-                    enter={() =>
-                      "children" in item
-                        ? navigate([...trail, item])
-                        : open(item)
-                    }
-                  />
-                )}
-              />
             </div>
-          </>
+          </div>
         )}
       </main>
+      {details && (
+        <dialog
+          className="details settings"
+          aria-label="Book details"
+          ref={(node) => {
+            if (node && !node.open) node.showModal();
+          }}
+          onCancel={() => inspect(undefined)}
+        >
+          <div className="detail-cover">
+            <Cover book={details} />
+          </div>
+          <h2>{details.name}</h2>
+          <p>
+            {details.format.toUpperCase()} · {details.status}
+            {details.total > 0 ? " · " + progress(details) : ""}
+          </p>
+          <button className="choose" onClick={() => open(details)}>
+            Open book
+          </button>
+          <button onClick={() => inspect(undefined)}>Close</button>
+        </dialog>
+      )}
       {menu && (
         <div
           className="backdrop"
@@ -566,6 +612,14 @@ function App() {
             <strong>{menu.item.name}</strong>
             <button autoFocus onClick={() => open(menu.item)}>
               Open book
+            </button>
+            <button
+              onClick={() => {
+                inspect(menu.item);
+                popup(undefined);
+              }}
+            >
+              Book details
             </button>
             <button onClick={() => act(menu.item, { kind: "favorite" })}>
               {menu.item.favorite

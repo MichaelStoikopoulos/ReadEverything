@@ -1,14 +1,14 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.5.0 adds EPUB, CB7, CBT, ZIP and RAR reading, library management and reader customization.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.6.0 adds a cinematic Home view, collapsible sidebar and book details.
 
-Version 0.5.1 uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
+Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
 ## Windows x64 quick start
 
 1. Download [Folio-Windows-x64.zip](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest/download/Folio-Windows-x64.zip) from [GitHub Releases](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest). The portable build includes its runtime. No Node.js or administrator installation is required.
 2. Close Folio. Use **Extract All** into a new folder under your user account. Keep the files together. The build is unsigned and Windows SmartScreen may display a warning.
-3. Double-click **Folio.exe**. Check the version beside Folio. The existing library and reading positions use the same local profile as the source build on the same Windows account.
+3. Double-click **Folio.exe**. The version appears beside Settings in the expanded sidebar or on the welcome screen. The existing library and reading positions use the same local profile as the source build on the same Windows account.
 
 ### Updating
 
@@ -34,6 +34,12 @@ npm start
 Installation and the initial Electron binary download need internet access to npm and Electron's GitHub releases. To prepare the runtime before going offline, run `node node_modules/electron/install.js` after installation. Once built, `npx --no-install electron .` launches the existing build. Linux requires Electron's GTK/NSS libraries and a working Chromium sandbox.
 
 On Windows, **Start Folio.cmd** is the source launcher. Keep it beside both package manifests in the complete checkout.
+
+## Home and navigation
+
+Home features your most recently read unfinished book. Use the arrows to switch between unfinished books. **Resume reading** explicitly opens the saved position even when automatic resume is off. With no unfinished books, Home features recent additions instead. The backdrop enlarges, blurs and darkens the local cover. Its framing varies by book. No extra artwork is fetched or generated. Turn it off in **Settings → Appearance → Home cover background**.
+
+Home includes up to eight folder shortcuts and twelve recent additions. With one library root, its immediate subfolders appear as shortcuts when available. Choose **Library** for the complete original hierarchy. Use **Favorites** and **History** across all folders, or select the Folio logo to collapse the sidebar on wide windows. Windows up to 900 pixels wide use the compact layout automatically. Open a book’s **… → Book details** for its cover, format and progress.
 
 ## Library
 
@@ -112,6 +118,8 @@ Electron 42.11.18 provides the native picker and a consistent Chromium renderer.
 - `native/main.ts` serves only bundled assets, permits fullscreen for the local window, blocks other permission requests, navigation, popups and network loads, and checks IPC senders. An isolated preload exposes typed library and reading operations. The renderer cannot supply arbitrary filesystem paths.
 - `native/worker.ts` runs scans, Node SQLite persistence and archive requests off the window thread. The library skips symbolic links and checks resolved paths before reads. The application never writes to the original books.
 - `ui/document.ts` adapts comics and PDFs to a common page interface. Two concurrent cover jobs, a current spread and adjacent pairs and coalesced navigation bound routine work. `ui/layout.ts` calculates page pairs and dimensions. `ui/stage.ts` keeps the outgoing frame until the replacement is ready. A charcoal shelf, pale blue accents, compact Lucide controls and a separate black reading surface keep artwork central. Reference screenshots are design guidance only.
+
+The library uses bundled Manrope (Fontsource Variable 5.3.2) and Cormorant Garamond (5.3.1). Both use the SIL Open Font License 1.1. The portable package includes their licenses under notices.
 
 The Windows packaging step uses resedit 3.1.1 (MIT, build only) to embed the ten sizes in `branding/folio.ico` into the staged Folio.exe. It checks the saved resources before packaging. The window and library use `branding/folio.png` from the same vector artwork in `branding/folio.svg`.
 

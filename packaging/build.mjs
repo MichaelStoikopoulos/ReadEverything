@@ -59,6 +59,11 @@ for (const file of [
 execFileSync(join(app, helper, win ? "win/x64/7z.exe" : "linux/x64/7zz"), [
   "i",
 ]);
+for (const font of ["manrope", "cormorant-garamond"])
+  await cp(
+    "node_modules/@fontsource-variable/" + font + "/LICENSE",
+    join(notices, font + ".txt"),
+  );
 for (const name of [
   "lucide-react",
   "pdfjs-dist",

@@ -61,6 +61,7 @@ try {
   });
   console.log(profile);
   await page.getByText("Choose folder").click();
+  await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.locator(".stack canvas").first().waitFor();
   await page.waitForFunction(
     () => document.querySelectorAll(".stack canvas").length === 3,
