@@ -10,6 +10,8 @@ export type Settings = {
   align: "Left" | "Center" | "Right";
   animate: boolean;
   turnSpeed: number;
+  rotation: number;
+  crop: boolean;
 };
 export const defaults: Settings = {
   layout: "Single",
@@ -21,10 +23,12 @@ export const defaults: Settings = {
   align: "Center",
   animate: true,
   turnSpeed: 1,
+  rotation: 0,
+  crop: false,
 };
-export function preferences(): Settings {
+export function preferences(key = "reader.v1"): Settings {
   try {
-    const saved = JSON.parse(localStorage.getItem("reader.v1") ?? "null");
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
     if (
       saved &&
       ["Single", "Double", "Separate cover", "Automatic"].includes(
@@ -46,6 +50,8 @@ export function preferences(): Settings {
     )
       return {
         ...saved,
+        rotation: [90, 180, 270].includes(saved.rotation) ? saved.rotation : 0,
+        crop: saved.crop === true,
         turnSpeed:
           Number.isFinite(saved.turnSpeed) &&
           saved.turnSpeed >= 0.5 &&

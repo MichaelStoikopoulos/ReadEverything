@@ -1,0 +1,172 @@
+import { _electron } from "playwright";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtemp, writeFile, readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { extended, novel } from "./formats.js";
+import { zipSync, strToU8 } from "fflate";
+const folder = await extended();
+const file = join(folder, "Morning.epub"),
+  original = await novel();
+await writeFile(file, original);
+await writeFile(
+  join(folder, "Invalid.epub"),
+  zipSync({
+    "META-INF/container.xml": strToU8(
+      '<!DOCTYPE root [<!ENTITY x "test">]><root>&x;</root>',
+    ),
+  }),
+);
+const profile = await mkdtemp(join(tmpdir(), "folio-phase4-"));
+const executablePath = process.env.FOLIO_EXE;
+const app = await _electron.launch({
+  executablePath,
+  args: [...(executablePath ? [] : ["."]), "--user-data-dir=" + profile],
+});
+try {
+  const page = await app.firstWindow();
+  page.setDefaultTimeout(15000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url());
+  });
+  await app.evaluate(({ dialog }, path) => {
+    Object.assign(dialog, {
+      showOpenDialog: async () => ({ canceled: false, filePaths: [path] }),
+    });
+  }, folder);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const title = (name: string) =>
+    page
+      .locator(".tile")
+      .filter({ has: page.getByText(name, { exact: true }) });
+  const key = (name: string) => page.keyboard.press(name);
+  await button("Choose folder").click();
+  await page.locator(".tile").click();
+  for (const name of ["Archive", "Seven", "Bundle", "Panels"]) {
+    console.log("Reading", name);
+    await title(name).locator("canvas").waitFor();
+    await title(name).click();
+    for (let i = 0; i < 3; i++) {
+      if (i) await key("ArrowRight");
+      await page
+        .locator(".sheet:last-child canvas[data-index='" + i + "']")
+        .waitFor();
+    }
+    await key("Escape");
+  }
+  await title("Invalid").click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "Unsupported XML" })
+    .waitFor();
+  await key("Escape");
+  console.log("Testing EPUB pagination");
+  await title("Morning").locator("canvas").waitFor();
+  await title("Morning").click();
+  await page.getByText("Morning light", { exact: true }).waitFor();
+  assert.equal(
+    await page
+      .locator(".prose script,.prose iframe,.prose [src^=http]")
+      .count(),
+    0,
+  );
+  await key("ArrowRight");
+  await page.waitForFunction(
+    () => document.querySelector(".prose")!.scrollLeft > 0,
+  );
+  await key("Enter");
+  const position = page.getByLabel("Book position");
+  const offset = await position.inputValue();
+  assert.ok(Number(offset) > 0);
+  await button("Bookmark page").click();
+  await button("Reading settings").click();
+  await page.getByLabel("Text size", { exact: true }).press("ArrowRight");
+  assert.equal(await position.inputValue(), offset);
+  await page.getByLabel("Reading mode").selectOption("Continuous");
+  await page.waitForFunction(
+    () => document.querySelector(".prose")!.scrollTop > 0,
+  );
+  await key("Escape");
+  await key("Escape");
+  await title("Morning").click();
+  await page.locator(".prose.continuous h2").first().waitFor();
+  await key("Enter");
+  assert.equal(await position.inputValue(), offset);
+  await button("Reading settings").click();
+  await page
+    .getByLabel("Chapter", { exact: true })
+    .selectOption({ label: "Evening" });
+  await page.waitForFunction(
+    () =>
+      document.querySelector<HTMLImageElement>(".prose img")?.naturalWidth ===
+      90,
+  );
+  await page.getByLabel("Bookmarks", { exact: true }).selectOption(offset);
+  await page.waitForFunction(
+    (value) =>
+      document.querySelector<HTMLInputElement>('[aria-label="Book position"]')
+        ?.value === value,
+    offset,
+  );
+  await key("Escape");
+  await key("Escape");
+  console.log("Testing preferences");
+  await button("Settings").click();
+  await page.getByLabel("Theme", { exact: true }).selectOption("Light");
+  await button("Mint").click();
+  await page
+    .getByLabel("Reader background", { exact: true })
+    .press("ArrowRight");
+  assert.equal(
+    await page
+      .locator("main")
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(246, 247, 249)",
+  );
+  await button("Shortcuts").click();
+  await page.getByLabel("Next page shortcut").selectOption("N");
+  await button("Close settings").click();
+  await title("Seven").click();
+  await page.locator(".sheet canvas").first().waitFor();
+  await key("Home");
+  const cover = page.locator(".sheet:last-child canvas[data-index='0']");
+  await cover.waitFor();
+  await key("Enter");
+  await button("Reading settings").click();
+  await page.getByRole("switch", { name: "Only this book" }).click();
+  await page.getByRole("switch", { name: "Trim white edges" }).click();
+  await page.getByLabel("Rotation", { exact: true }).selectOption("90");
+  const calibrated = () =>
+    page.waitForFunction(() => {
+      const c = document.querySelector<HTMLCanvasElement>(
+        ".sheet:last-child canvas[data-index='0']",
+      );
+      return c && c.width > c.height && c.width < 130;
+    });
+  await calibrated();
+  await key("Escape");
+  await key("Escape");
+  await title("Seven").click();
+  await calibrated();
+  await key("n");
+  await page.locator(".sheet:last-child canvas[data-index='1']").waitFor();
+  await key("Escape");
+  await button("Settings").click();
+  const dialog = page.locator("dialog");
+  await dialog.getByRole("button", { name: "Library", exact: true }).click();
+  await dialog.getByRole("switch").click();
+  await dialog.getByText(/^Clear covers/).click();
+  await dialog.getByRole("button", { name: /^Remove / }).click();
+  await button("Remove").click();
+  await dialog.locator(".source").waitFor({ state: "detached" });
+  await button("Close settings").click();
+  await button("Choose folder").waitFor();
+  assert.deepEqual(await readFile(file), Buffer.from(original));
+  assert.deepEqual(errors, []);
+  console.log("Extended format checks passed", profile);
+} finally {
+  await app.close();
+}

@@ -97,6 +97,7 @@ void app.whenReady().then(async () => {
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   for (const action of [
     "library",
+    "manage",
     "open",
     "page",
     "change",
@@ -129,7 +130,10 @@ void app.whenReady().then(async () => {
               properties: ["openDirectory", "multiSelections"],
             })
           ).filePaths;
-      } else if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
+      } else if (
+        action !== "manage" &&
+        (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
+      )
         throw Error("Unknown title");
       if (stopped || pending.size >= 32)
         throw Error("Library unavailable. Please retry.");

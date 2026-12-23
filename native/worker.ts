@@ -5,11 +5,19 @@ import { Watchers } from "./watch.js";
 const notify = () => parentPort!.postMessage({ changed: true });
 const watchers = new Watchers(notify);
 setInterval(() => {
+  if (!library.watching()) return;
   watchers.close();
   notify();
 }, 90000).unref();
 const library = new Library(workerData);
 type Job =
+  | {
+      serial: number;
+      method: "manage";
+      key: string;
+      index: Parameters<Library["manage"]>[0];
+      paths: never;
+    }
   | {
       serial: number;
       method: "scan" | "open" | "page" | "reveal" | "cover" | "drop";
@@ -46,7 +54,17 @@ async function run({ method, key, index, paths }: Job) {
         method === "scan"
           ? await library.scan(paths)
           : await library.drop(paths);
-      await watchers.sync(library.roots());
+      if (library.watching()) await watchers.sync(library.roots());
+      return result;
+    }
+    case "manage": {
+      const result = library.manage(index);
+      if (index.kind === "remove" || index.kind === "watch") {
+        watchers.close();
+        if (result.watch) {
+          await watchers.sync(library.roots());
+        }
+      }
       return result;
     }
     case "reveal":

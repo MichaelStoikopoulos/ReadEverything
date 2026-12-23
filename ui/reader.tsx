@@ -1,3 +1,4 @@
+import { loadPrefs, hotkey } from "./preferences.js";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -48,7 +49,10 @@ export function Reader({
     [full, fullscreen] = useState(false);
   const [error, fail] = useState(""),
     [warning, warn] = useState("");
-  const [s, change] = useState(preferences);
+  const own = "reader." + book.id;
+  const [prefs] = useState(() => loadPrefs());
+  const [custom, scope] = useState(() => !!localStorage.getItem(own));
+  const [s, change] = useState(() => preferences(custom ? own : "reader.v1"));
   const wheel = useRef(gesture());
   const drag = useRef<{
     x: number;
@@ -94,12 +98,12 @@ export function Reader({
   }, [book]);
   useEffect(() => {
     try {
-      localStorage.setItem("reader.v1", JSON.stringify(s));
+      localStorage.setItem(custom ? own : "reader.v1", JSON.stringify(s));
     } catch {
       warn("Settings not saved");
     }
     player.current?.configure(s);
-  }, [s, pages]);
+  }, [s, pages, custom, own]);
   useEffect(() => {
     if (pages) player.current?.seek(Math.min(book.position, pages.count - 1));
   }, [pages, book]);
@@ -110,6 +114,7 @@ export function Reader({
     function wake() {
       node.classList.remove("idle");
       clearTimeout(timer);
+      if (!prefs.hide) return;
       timer = setTimeout(() => {
         if (
           menu ||
@@ -152,6 +157,8 @@ export function Reader({
   const direction = s.rtl ? -1 : 1;
   useEffect(() => {
     function handle(e: KeyboardEvent) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const key = hotkey(e.key, prefs);
       if (e.key === "Escape") {
         e.preventDefault();
         if (document.fullscreenElement) expand();
@@ -161,7 +168,7 @@ export function Reader({
         } else leave();
         return;
       }
-      if (e.key === "F11") {
+      if (key === "F11" && !(e.target instanceof HTMLSelectElement)) {
         e.preventDefault();
         expand();
         return;
@@ -174,7 +181,16 @@ export function Reader({
         return;
       }
       if (e.target !== frame.current && e.target !== document.body) return;
-      switch (e.key) {
+      switch (key) {
+        case "Library":
+          leave();
+          break;
+        case "Next":
+          turn(1);
+          break;
+        case "Previous":
+          turn(-1);
+          break;
         case "Home":
           player.current?.seek(0);
           break;
@@ -263,7 +279,10 @@ export function Reader({
               ? e.deltaX * direction
               : e.deltaY;
           if (delta) {
-            const d = wheel.current(delta * factor, e.timeStamp);
+            const d = wheel.current(
+              (delta * factor * prefs.sensitivity) / 100,
+              e.timeStamp,
+            );
             if (d) turn(d);
           }
         }}
@@ -344,6 +363,14 @@ export function Reader({
           <Options
             s={s}
             change={change}
+            custom={custom}
+            scope={(value) => {
+              scope(value);
+              if (!value) {
+                localStorage.removeItem(own);
+                change(preferences());
+              }
+            }}
             marks={reading.marks}
             jump={(page) => {
               player.current?.seek(page);

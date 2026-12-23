@@ -25,7 +25,7 @@ export const natural = new Intl.Collator("en", {
 }).compare;
 // A comic's extension determines discovery, not the decoder. Never hand
 // arbitrary content to 7-Zip's automatic format detection.
-type ArchiveType = "zip" | "rar" | "rar5" | "7z";
+type ArchiveType = "zip" | "rar" | "rar5" | "7z" | "tar";
 export async function detectContainer(
   file: string,
 ): Promise<ArchiveType | "pdf"> {
@@ -39,12 +39,15 @@ export async function detectContainer(
     if (hex === "526172211a070100") return "rar5";
     if (hex.startsWith("377abcaf271c")) return "7z";
     if (hex.startsWith("255044462d")) return "pdf";
+    const tar = Buffer.alloc(5);
+    await handle.read(tar, 0, 5, 257);
+    if (tar.toString() === "ustar") return "tar";
     if (bytesRead < 8)
       throw Error("File is too short to be a book. Check the download.");
     throw Error(
       "Unrecognized book format (header " +
         hex.toUpperCase() +
-        "). Expected ZIP, RAR, 7z or PDF.",
+        "). Expected ZIP, RAR, 7z, TAR or PDF.",
     );
   } finally {
     await handle.close();
@@ -53,7 +56,7 @@ export async function detectContainer(
 
 class DecoderFailure extends Error {}
 type Member = { path: string; size: number; link?: boolean };
-function validate(entries: Member[]) {
+function validate(entries: Member[], epub = false) {
   if (entries.length > 10000) throw Error("Too many archive entries");
   const names = new Set<string>();
   const pages: string[] = [];
@@ -64,13 +67,17 @@ function validate(entries: Member[]) {
     if (!Number.isSafeInteger(size) || size < 0 || total > 4 * 1024 ** 3)
       throw Error("Invalid archive size or over the 4 GiB limit");
     if (
-      !/\.(jpe?g|webp|gif|png)$/i.test(path) ||
+      (!/\.(jpe?g|webp|gif|png)$/i.test(path) &&
+        !(epub && /\.(xml|opf|x?html?|xht)$/i.test(path))) ||
       /(^|[\\/])(__MACOSX[\\/]|\._)/.test(path)
     )
       continue;
     const key = path.replaceAll("\\", "/").toLowerCase();
     if (
       size > maxPage ||
+      (epub &&
+        !/\.(jpe?g|webp|gif|png)$/i.test(path) &&
+        size > 2 * 1024 * 1024) ||
       names.has(key) ||
       /^[\\/@-]|:|(^|[\\/])\.\.([\\/]|$)|[\x00-\x1f]/.test(path) ||
       link
@@ -133,6 +140,7 @@ export async function inspect(
   file: string,
   type: ArchiveType,
   executable = path7z,
+  epub = false,
 ) {
   const rar = type === "rar" || type === "rar5";
   async function run(action: string, limit: number, extra: string[]) {
@@ -199,6 +207,7 @@ export async function inspect(
         size: Number(/^Size = (\d+)$/m.exec(entry)?.[1]),
         link: /^(Symbolic Link|Hard Link) = .+$/m.test(entry),
       })),
+      epub,
     );
   } catch (reason) {
     if (!rar || !(reason instanceof DecoderFailure)) throw reason;
@@ -207,6 +216,7 @@ export async function inspect(
   }
   return {
     count: pages.length,
+    members: epub ? pages.map((p) => p.replaceAll("\\", "/")) : undefined,
     read(index: number) {
       const name = pages[index];
       if (!Number.isInteger(index) || !name) throw Error("Page out of range");

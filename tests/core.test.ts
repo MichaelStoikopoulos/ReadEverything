@@ -348,3 +348,56 @@ test("v0.3 library migrates positions, filters and preserves bookmarks across re
     assert.equal(listing(roots, "comic", "All books", sort)[0].name, "Comic 2");
   lib.close();
 });
+
+import { extended, novel } from "./formats.js";
+test("CB7, CBT, ZIP, RAR, image variants and indexed EPUB resources", async () => {
+  const folder = await extended();
+  await writeFile(join(folder, "Morning.epub"), await novel());
+  const lib = new Library(":memory:");
+  const [root] = await lib.scan([folder]);
+  assert.equal(root.count, 5);
+  for (const book of root.children) {
+    const source = await lib.open(book.id);
+    assert.ok("count" in source);
+    if (book.name === "Morning") {
+      assert.ok(source.members?.includes("Book/content.opf"));
+      const bytes = await lib.page(
+        book.id,
+        source.members!.indexOf("Book/start.xhtml"),
+      );
+      assert.match(bytes.toString(), /Morning light/);
+      continue;
+    }
+    assert.equal(source.count, 3);
+    for (const [i, name] of ["1.jpg", "2.webp", "10.gif"].entries()) {
+      const data = await lib.page(book.id, i);
+      if (book.name !== "Archive")
+        assert.deepEqual(data, await readFile("tests/fixtures/images/" + name));
+    }
+  }
+  lib.close();
+});
+
+test("watch preference persists, clearing thumbnails and removing a root leave books intact", async () => {
+  const folder = await extended();
+  const path = join(folder, "Archive.rar");
+  const before = await readFile(path);
+  const db = join(folder, "local.db");
+  let lib = new Library(db);
+  const [root] = await lib.scan([folder]);
+  const key = root.children[0].id;
+  const { version } = await lib.cover(key);
+  await lib.cache(key, { data: images["1.png"], version });
+  assert.equal(lib.manage({ kind: "list" }).covers, 1);
+  assert.equal(lib.manage({ kind: "clear" }).covers, 0);
+  lib.manage({ kind: "watch", enabled: false });
+  lib.close();
+  lib = new Library(db);
+  assert.equal(lib.watching(), false);
+  await lib.scan();
+  assert.equal(lib.manage({ kind: "remove", id: root.id }).paths.length, 0);
+  await assert.rejects(lib.open(key));
+  assert.equal((await lib.scan()).length, 0);
+  assert.deepEqual(await readFile(path), before);
+  lib.close();
+});

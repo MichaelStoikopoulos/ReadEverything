@@ -5,10 +5,14 @@ import { defaults, type Settings } from "./layout.js";
 export function Options({
   s,
   change,
+  custom,
+  scope,
   marks,
   jump,
 }: {
   s: Settings;
+  custom: boolean;
+  scope: (value: boolean) => void;
   marks: number[];
   jump: (page: number) => void;
   change: (s: Settings) => void;
@@ -58,6 +62,20 @@ export function Options({
         <span>{s.zoom}%</span>
       </label>
       <label>
+        Rotation
+        <select
+          value={s.rotation}
+          aria-label="Rotation"
+          onChange={(e) => change({ ...s, rotation: +e.target.value })}
+        >
+          {[0, 90, 180, 270].map((n) => (
+            <option key={n} value={n}>
+              {n}°
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         Alignment
         <select
           value={s.align}
@@ -83,6 +101,24 @@ export function Options({
           <span>{s[key]} px</span>
         </label>
       ))}
+      <label className="motion-toggle">
+        Trim white edges
+        <input
+          type="checkbox"
+          role="switch"
+          checked={s.crop}
+          onChange={(e) => change({ ...s, crop: e.target.checked })}
+        />
+      </label>
+      <label className="motion-toggle">
+        Only this book
+        <input
+          type="checkbox"
+          role="switch"
+          checked={custom}
+          onChange={(e) => scope(e.target.checked)}
+        />
+      </label>
       <label className="motion-toggle">
         Animate turns
         <input

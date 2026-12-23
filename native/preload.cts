@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Bridge } from "../shared.js";
 let files: string[] = [];
 contextBridge.exposeInMainWorld("folio", {
+  manage: (value) => ipcRenderer.invoke("manage", "", value),
   library: (add) => ipcRenderer.invoke("library", add),
   open: (key) => ipcRenderer.invoke("open", key),
   range: (key, request) => ipcRenderer.invoke("range", key, request),

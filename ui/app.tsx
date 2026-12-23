@@ -1,3 +1,5 @@
+import { SettingsPanel, appearance } from "./settings.js";
+import { loadPrefs } from "./preferences.js";
 import pkg from "../package.json" with { type: "json" };
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,6 +11,7 @@ import {
   ImageOff,
   RefreshCw,
   LibraryBig,
+  Settings,
   Search,
   Heart,
   Ellipsis,
@@ -18,6 +21,7 @@ import { collect, listing, fraction, type Item } from "./shelf.js";
 import { Grid } from "./grid.js";
 import type { Reading, Change, Book, Folder as Collection } from "../shared.js";
 import { thumbnail } from "./document.js";
+import { Ebook } from "./ebook.js";
 import { Reader } from "./reader.js";
 import "./style.css";
 
@@ -114,7 +118,9 @@ function Tile({
               {item.status === "Completed"
                 ? " · Read"
                 : item.status === "Reading"
-                  ? " · p. " + (item.position + 1)
+                  ? item.format === "epub"
+                    ? " · " + Math.round(fraction(item) * 100) + "%"
+                    : " · p. " + (item.position + 1)
                   : ""}
               {item.favorite && <Heart size={12} fill="currentColor" />}
               {!!item.marks.length && <Bookmark size={12} />}
@@ -139,7 +145,18 @@ function Tile({
   );
 }
 
+appearance(loadPrefs());
 function App() {
+  const [panel, showPanel] = useState(false);
+  const settingsButton = (
+    <button
+      aria-label="Settings"
+      title="Settings"
+      onClick={() => showPanel(true)}
+    >
+      <Settings size={18} />
+    </button>
+  );
   const [roots, setRoots] = useState<Collection[]>([]);
   const [trail, setTrail] = useState<Collection[]>([]);
   const [book, setBook] = useState<Book>();
@@ -172,7 +189,11 @@ function App() {
     reading.current = true;
     popup(undefined);
     const saved = latest.current.get(item.id) ?? item;
-    setBook({ ...item, ...saved, position: page ?? saved.position });
+    setBook({
+      ...item,
+      ...saved,
+      position: page ?? (loadPrefs().resume ? saved.position : 0),
+    });
   }
   async function scan(mode: "auto" | "add" | "drop" | "refresh" = "refresh") {
     if (scanning.current || reading.current) {
@@ -220,7 +241,7 @@ function App() {
     } catch {
       setError(
         mode === "drop"
-          ? "Drop a local folder, CBZ, CBR or PDF."
+          ? "Drop a folder or supported local book."
           : "Could not refresh the library. Check folder access and retry.",
       );
     } finally {
@@ -240,7 +261,7 @@ function App() {
       void scan("drop");
     });
     function keys(e: KeyboardEvent) {
-      if (reading.current) return;
+      if (reading.current || document.querySelector("dialog[open]")) return;
       if (e.ctrlKey && e.key.toLowerCase() === "f") {
         e.preventDefault();
         field.current?.focus();
@@ -306,6 +327,7 @@ function App() {
     );
     grid.current?.scrollTo(0, 0);
   }
+  const ActiveReader = book?.format === "epub" ? Ebook : Reader;
   const choose = (
     <button className="choose" disabled={busy} onClick={() => scan("add")}>
       <FolderPlus size={17} />
@@ -369,7 +391,14 @@ function App() {
               <br />
               Your books and reading history stay on this device.
             </p>
-            {busy ? <p role="status">Opening library…</p> : choose}
+            {busy ? (
+              <p role="status">Opening library…</p>
+            ) : (
+              <>
+                {choose}
+                {settingsButton}
+              </>
+            )}
             {error && <p role="alert">{error}</p>}
           </section>
         ) : (
@@ -401,6 +430,7 @@ function App() {
               >
                 <RefreshCw size={16} />
               </button>
+              {settingsButton}
               {choose}
             </header>
             <div className="shelf" ref={grid}>
@@ -517,7 +547,7 @@ function App() {
                 <p>
                   {filtered
                     ? "No matching books. Try clearing the filters."
-                    : "No CBZ, CBR or PDF books here. Add a folder or rescan."}
+                    : "No supported books here. Add a folder or rescan."}
                 </p>
               ) : null}
               <Grid
@@ -581,14 +611,27 @@ function App() {
             {menu.item.marks.map((n) => (
               <button key={n} onClick={() => open(menu.item, n)}>
                 <Bookmark size={14} />
-                Page {n + 1}
+                {menu.item.format === "epub"
+                  ? Math.round((100 * (n + 1)) / menu.item.total) + "%"
+                  : "Page " + (n + 1)}
               </button>
             ))}
           </section>
         </div>
       )}
+      {panel && (
+        <SettingsPanel
+          close={() => showPanel(false)}
+          scan={scan}
+          size={size}
+          resize={(n) => {
+            setSize(n);
+            localStorage.setItem("coverSize", String(n));
+          }}
+        />
+      )}
       {book && (
-        <Reader
+        <ActiveReader
           book={book}
           update={edit}
           exit={(index) => {

@@ -14,7 +14,7 @@ export type Change =
 export type Book = Reading & {
   id: string;
   name: string;
-  format: "cbz" | "cbr" | "pdf";
+  format: "cbz" | "cbr" | "pdf" | "cb7" | "cbt" | "rar" | "zip" | "epub";
   version: string;
 };
 export type Folder = {
@@ -24,11 +24,23 @@ export type Folder = {
   count: number;
   unavailable?: boolean;
 };
+export type Management =
+  | { kind: "list" | "clear" }
+  | { kind: "watch"; enabled: boolean }
+  | { kind: "remove"; id: string };
+export type Sources = {
+  watch: boolean;
+  covers: number;
+  paths: { name: string; id: string }[];
+};
 export interface Bridge {
+  manage(request: Management): Promise<Sources>;
   library(add: boolean): Promise<Folder[]>;
   open(
     id: string,
-  ): Promise<{ pdfSize: number; version: string } | { count: number }>;
+  ): Promise<
+    { pdfSize: number; version: string } | { count: number; members?: string[] }
+  >;
   range(
     id: string,
     request: { version: string; begin: number; end: number },

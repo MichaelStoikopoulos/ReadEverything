@@ -86,10 +86,11 @@ if (win) {
 }
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 console.log("Testing packaged Folio", version);
-execFileSync(process.execPath, ["dist/tests/smoke.js"], {
-  stdio: "inherit",
-  env: { ...process.env, FOLIO_EXE: join(folder, exe) },
-});
+for (const suite of ["smoke", "phase4"])
+  execFileSync(process.execPath, ["dist/tests/" + suite + ".js"], {
+    stdio: "inherit",
+    env: { ...process.env, FOLIO_EXE: join(folder, exe) },
+  });
 if (win) {
   await record(folder);
   const archive = join(out, "Folio-Windows-x64.zip");

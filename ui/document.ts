@@ -1,3 +1,4 @@
+import { epubCover } from "./epub.js";
 import type { Book } from "../shared.js";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
@@ -23,6 +24,10 @@ function dimensions(width: number, height: number, edge: number) {
 }
 export async function openBook(book: Book): Promise<Pages> {
   const source = await window.folio.open(book.id);
+  if ("members" in source && source.members) {
+    const members = source.members;
+    return { count: 1, render: () => epubCover(book, members), close() {} };
+  }
   if ("pdfSize" in source) {
     const pdfjs = await import("pdfjs-dist");
     pdfjs.GlobalWorkerOptions.workerSrc = worker;

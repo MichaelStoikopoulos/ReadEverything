@@ -1,3 +1,4 @@
+import { calibrate } from "./calibrate.js";
 import { readError, type Pages } from "./document.js";
 import {
   pair,
@@ -119,7 +120,9 @@ export function stage(
           Math.ceil(Math.max(innerWidth, innerHeight) * devicePixelRatio),
         ),
       );
-      const canvas = await pages.render(index, edge);
+      const source = await pages.render(index, edge);
+      if (!active) return;
+      const canvas = calibrate(source, settings);
       if (active) {
         canvas.dataset.index = String(index);
         if (Number(canvas.dataset.width) > Number(canvas.dataset.height))
@@ -179,6 +182,11 @@ export function stage(
         (key) =>
           key !== "turnSpeed" && key !== "animate" && s[key] !== settings[key],
       );
+      if (settings.rotation !== s.rotation || settings.crop !== s.crop) {
+        cache.clear();
+        solo.clear();
+        for (const i of broken.keys()) solo.add(i);
+      }
       settings = s;
       if (redraw) resize();
       else if (!s.animate) {

@@ -263,7 +263,7 @@ strong svg {
   pointer-events: none;
   background: black;
 }
-.reader p {
+.reader > p {
   position: absolute;
   top: 48%;
   left: 50%;
@@ -659,4 +659,210 @@ footer small {
   .bars header button {
     padding: 6px;
   }
+}
+.prose {
+  position: absolute;
+  inset: 64px max(32px, calc((100% - 740px) / 2));
+  overflow: hidden;
+  column-width: 100vw;
+  column-gap: 0;
+  column-fill: auto;
+  color: #e9e6de;
+  overflow-wrap: anywhere;
+  user-select: text;
+  cursor: text;
+}
+.prose.continuous {
+  column-width: auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.prose p {
+  margin: 0 0 0.85em;
+  color: inherit;
+}
+.prose h2 {
+  font:
+    600 1.55em/1.2 Georgia,
+    serif;
+  margin: 0 0 0.9em;
+  break-after: avoid;
+}
+.prose img {
+  display: block;
+  width: 100%;
+  height: min(55vh, 460px);
+  object-fit: contain;
+  break-inside: avoid;
+}
+.ebook footer input {
+  height: 30px;
+  min-width: 0;
+}
+.reader,
+.sheet {
+  background: var(--paper-bg, #000);
+}
+.settings {
+  color: inherit;
+  background: var(--panel, #191b1f);
+  padding: 0;
+  width: min(544px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 20px 72px #0006;
+}
+.settings::backdrop {
+  background: #07090b99;
+}
+.settings-title,
+.settings-body label,
+.source,
+.swatches,
+.tabs,
+.library-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-title,
+.settings-body label {
+  justify-content: space-between;
+}
+.settings-title {
+  padding: 18px 22px 10px;
+}
+.tabs {
+  gap: 4px;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.tabs button {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #142333;
+}
+.settings-body {
+  padding: 12px 24px 24px;
+}
+.settings-body label,
+.source,
+.swatches {
+  min-height: 50px;
+}
+.settings-body label,
+.source {
+  border-bottom: 1px solid var(--line);
+}
+.settings-body .motion-toggle {
+  border-top: none;
+  margin-top: 0;
+}
+.settings-body input[type="range"],
+.settings-body kbd {
+  margin-left: auto;
+}
+.settings-body label span {
+  width: 55px;
+  text-align: right;
+  color: var(--muted);
+}
+.settings select {
+  padding: 6px;
+  border-radius: 6px;
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel, #25282d);
+  color: inherit;
+}
+.swatches button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.library-tools {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 10px;
+}
+.source span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font-size: 13px;
+}
+.settings p {
+  font-size: 13px;
+}
+:root[data-motion="false"] * {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-theme="Light"],
+:root[data-theme="System"] {
+  color-scheme: light;
+  --surface: #f6f7f9;
+  --panel: white;
+  --ink: #1d2127;
+  --line: #d8dce2;
+  --muted: #555f69;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="System"] {
+    color-scheme: dark;
+    --surface: #111214;
+    --panel: #191b1f;
+    --ink: #f1f2f4;
+    --line: #2b2e33;
+    --muted: #a1a6af;
+  }
+}
+main {
+  background: var(--surface, #111214);
+}
+main header,
+.actions {
+  background: var(--panel, #161719);
+}
+.find,
+.tools select {
+  background: var(--panel, #191b1e);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.tools button,
+main header > svg,
+.entry small svg {
+  color: var(--muted);
+}
+main button:hover:not(.choose),
+.actions button:hover,
+.settings button:hover {
+  color: var(--ink);
+  background: #8882;
+}
+.settings .tabs button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #152234;
+}
+.reader {
+  color-scheme: dark;
+  --ink: #f1f2f4;
+  --line: #2b2e33;
+  --muted: #a1a6af;
+  color: var(--ink);
+}
+:root[data-theme="Light"] main button:focus-visible,
+:root[data-theme="Light"] .settings :focus-visible {
+  outline-color: #326594;
 }

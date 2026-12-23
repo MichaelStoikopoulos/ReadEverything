@@ -12,8 +12,11 @@ import {
 import { createHash } from "node:crypto";
 import { detectContainer, inspect, natural } from "./archive.js";
 import { migrate, register, records, updateReading } from "./catalog.js";
-import type { Book, Change, Bridge, Folder } from "../shared.js";
+import type { Management, Book, Change, Bridge, Folder } from "../shared.js";
 
+function supported(name: string) {
+  return /[.](cbz|cbr|pdf|cb7|cbt|rar|zip|epub)$/i.test(name);
+}
 function id(path: string) {
   return createHash("sha256").update(path).digest("hex");
 }
@@ -43,6 +46,49 @@ export class Library {
  PRAGMA user_version=2;
  COMMIT;`);
     migrate(this.db);
+    if (this.db.prepare("PRAGMA user_version").get()?.user_version === 3)
+      this.db.exec(
+        "BEGIN; CREATE TABLE settings(watch INTEGER NOT NULL); INSERT INTO settings VALUES(1); PRAGMA user_version=4; COMMIT;",
+      );
+  }
+  watching() {
+    return Boolean(this.db.prepare("SELECT watch FROM settings").get()?.watch);
+  }
+  manage(request: Management) {
+    switch (request.kind) {
+      case "watch":
+        if (typeof request.enabled !== "boolean")
+          throw Error("Invalid watcher option");
+        this.db
+          .prepare("UPDATE settings SET watch=?")
+          .run(Number(request.enabled));
+        break;
+      case "clear":
+        this.db.exec("DELETE FROM covers");
+        break;
+      case "remove": {
+        const root = this.roots().find((p) => id(p) === request.id);
+        if (!root) throw Error("Unknown library source");
+        this.db.prepare("DELETE FROM roots WHERE path=?").run(root);
+        for (const [key, entry] of this.entries)
+          if (entry.root === root || entry.file === root) {
+            this.entries.delete(key);
+            this.manifests.delete(key);
+          }
+        break;
+      }
+      case "list":
+        break;
+      default:
+        throw Error("Invalid library option");
+    }
+    return {
+      watch: this.watching(),
+      covers: Number(
+        this.db.prepare("SELECT COUNT(*) AS n FROM covers").get()?.n,
+      ),
+      paths: this.roots().map((name) => ({ name, id: id(name) })),
+    };
   }
   close() {
     this.db.close();
@@ -61,11 +107,8 @@ export class Library {
       paths.map(async (path) => {
         const file = await realpath(path);
         const info = await stat(file);
-        if (
-          !info.isDirectory() &&
-          (!info.isFile() || !/[.](cbz|cbr|pdf)$/i.test(file))
-        )
-          throw Error("Drop a folder, CBZ, CBR or PDF");
+        if (!info.isDirectory() && (!info.isFile() || !supported(file)))
+          throw Error("Drop a folder or supported book");
         return { file, individual: Number(info.isFile()) };
       }),
     );
@@ -80,7 +123,7 @@ export class Library {
     async function add(folder: Folder, root: string, file: string) {
       const ext = extname(file),
         format = ext.slice(1).toLowerCase();
-      if (format !== "cbz" && format !== "cbr" && format !== "pdf") return;
+      if (!supported(file)) return;
       try {
         const info = await stat(file, { bigint: true });
         if (!info.isFile()) return;
@@ -190,8 +233,10 @@ export class Library {
   async open(key: string): ReturnType<Bridge["open"]> {
     const { file, size, version } = await this.resolve(key);
     const cached = this.manifests.get(key);
-    if (cached) return { count: cached.count };
+    if (cached) return { count: cached.count, members: cached.members };
     const format = await detectContainer(file);
+    const epub = extname(file).toLowerCase() === ".epub";
+    if (epub && format !== "zip") throw Error("Invalid EPUB container");
     if (format === "pdf") {
       if (size > 2 ** 31 - 1) throw Error("PDF exceeds the 2 GiB safety limit");
       const entry = this.entries.get(key);
@@ -200,11 +245,11 @@ export class Library {
       entry.pdfVersion = version;
       return { pdfSize: size, version };
     }
-    const archive = await inspect(file, format);
+    const archive = await inspect(file, format, undefined, epub);
     if (this.manifests.size >= 32)
       this.manifests.delete(this.manifests.keys().next().value!);
     this.manifests.set(key, archive);
-    return { count: archive.count };
+    return { count: archive.count, members: archive.members };
   }
   async range(
     key: string,
@@ -273,6 +318,11 @@ export class Library {
     const archive = this.manifests.get(key);
     if (!archive) throw Error("Archive unavailable");
     const bytes = await archive.read(index);
+    const member = archive.members?.[index];
+    if (member && /\.(xml|opf|x?html?|xht)$/i.test(member)) {
+      if (bytes.length > 2 * 1024 * 1024) throw Error("EPUB chapter too large");
+      return bytes;
+    }
     const { type, width, height } = imageSize(bytes);
     if (
       !type ||
