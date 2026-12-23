@@ -53,3 +53,25 @@ jobs:
           version=$(cat Folio-Windows-x64.zip.version)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release create "v$version" Folio-Windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Folio $version" --notes "Windows x64 portable build. Extract the complete Folio-Windows-x64.zip into a new folder and run Folio.exe. Use Update Folio.cmd to check for future versions. This build is unsigned. No Node.js installation required."
+
+  live-upgrade:
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Verify the public in-place upgrade from v0.3.2
+        shell: pwsh
+        run: |
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v0.3.2/Folio-Windows-x64.zip"
+          Invoke-WebRequest $url -OutFile old.zip
+          if ((Get-FileHash old.zip).Hash -ne "035501379bfa4a7fc7596922335083b71dcaa2a9ca40b1e624498f3d97a3f730") { throw "Unexpected v0.3.2 archive" }
+          Expand-Archive old.zip -DestinationPath Folio
+          Set-Location Folio
+          & ".\Update Folio.cmd"
+          if ($LASTEXITCODE -ne 0) { throw "Public updater failed" }
+          $version = (Get-Content resources/app/package.json -Raw | ConvertFrom-Json).version
+          $tag = (Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest").tag_name
+          if ($version -eq '0.3.2' -or "v$version" -ne $tag) { throw "Unexpected installed version $version" }
+          if (Get-ChildItem -Force -Filter ".folio-update-*") { throw "Staging files remained" }

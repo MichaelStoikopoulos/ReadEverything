@@ -9,8 +9,14 @@ import {
   ImageOff,
   RefreshCw,
   LibraryBig,
+  Search,
+  Heart,
+  Ellipsis,
+  Bookmark,
 } from "lucide-react";
-import type { Book, Folder as Collection } from "../shared.js";
+import { collect, listing, fraction, type Item } from "./shelf.js";
+import { Grid } from "./grid.js";
+import type { Reading, Change, Book, Folder as Collection } from "../shared.js";
 import { thumbnail } from "./document.js";
 import { Reader } from "./reader.js";
 import "./style.css";
@@ -41,7 +47,7 @@ function Cover({ book }: { book: Book }) {
       observer.disconnect();
       cancel?.();
     };
-  }, [book]);
+  }, [book.id, book.version]);
   return (
     <span ref={ref} className="cover" title={failure || undefined}>
       {failure && <ImageOff aria-label={failure} />}
@@ -59,58 +65,139 @@ function samples(folder: Collection, result: Book[] = []) {
 function Tile({
   item,
   enter,
-  position,
+  show,
 }: {
   item: Book | Collection;
   enter: () => void;
-  position?: number;
+  show: (item: Book, x: number, y: number) => void;
 }) {
   const folder = "children" in item;
   const books = folder ? samples(item) : [item];
   return (
-    <button className="tile" onClick={enter} title={item.name}>
-      <span className={folder ? "slot stack" : "slot"}>
-        {books.length ? (
-          books.map((book) => <Cover key={book.id} book={book} />)
-        ) : (
-          <Folder size={42} />
-        )}
-      </span>
-      <strong>
-        {folder && <Folder size={14} />}
-        <span>{item.name}</span>
-      </strong>
-      <small>
-        {folder
-          ? item.unavailable
-            ? "Unavailable"
-            : item.count + " book" + (item.count === 1 ? "" : "s")
-          : item.format.toUpperCase() +
-            (position ? " · Page " + (position + 1) : "")}
-      </small>
-    </button>
+    <article
+      className="entry"
+      onContextMenu={(e) => {
+        if (!folder) {
+          e.preventDefault();
+          show(item, e.clientX, e.clientY);
+        }
+      }}
+    >
+      <button className="tile" onClick={enter} title={item.name}>
+        <span className={folder ? "slot stack" : "slot"}>
+          {books.length ? (
+            books.map((book) => <Cover key={book.id} book={book} />)
+          ) : (
+            <Folder size={42} />
+          )}
+          {!folder && fraction(item) > 0 && (
+            <i
+              className="progress"
+              style={{ width: 100 * fraction(item) + "%" }}
+            />
+          )}
+        </span>
+        <strong>
+          {folder && <Folder size={14} />}
+          <span>{item.name}</span>
+        </strong>
+        <small>
+          {folder ? (
+            item.unavailable ? (
+              "Unavailable"
+            ) : (
+              item.count + " book" + (item.count === 1 ? "" : "s")
+            )
+          ) : (
+            <>
+              {item.format.toUpperCase()}
+              {item.status === "Completed"
+                ? " · Read"
+                : item.status === "Reading"
+                  ? " · p. " + (item.position + 1)
+                  : ""}
+              {item.favorite && <Heart size={12} fill="currentColor" />}
+              {!!item.marks.length && <Bookmark size={12} />}
+            </>
+          )}
+        </small>
+      </button>
+      {!folder && (
+        <button
+          className="more"
+          title="Book actions"
+          aria-label={"Actions for " + item.name}
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            show(item, box.right - 220, box.bottom);
+          }}
+        >
+          <Ellipsis size={18} />
+        </button>
+      )}
+    </article>
   );
 }
 
 function App() {
   const [roots, setRoots] = useState<Collection[]>([]);
   const [trail, setTrail] = useState<Collection[]>([]);
-  const positions = useRef(new Map<string, number>());
   const [book, setBook] = useState<Book>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
-  const [size, setSize] = useState(152);
-  const [revision, setRevision] = useState(0);
+  const [size, setSize] = useState(
+    () => Number(localStorage.getItem("coverSize")) || 152,
+  );
+  const [query, search] = useState("");
+  const [filter, filterBy] = useState("All books");
+  const [sort, order] = useState("Title");
+  const [menu, popup] = useState<{ item: Book; x: number; y: number }>();
+  const [drag, dragging] = useState(false);
   const grid = useRef<HTMLDivElement>(null);
-  async function scan(add = false) {
+  const field = useRef<HTMLInputElement>(null);
+  const queuedDrop = useRef(false);
+  const scanning = useRef(false),
+    pending = useRef(false),
+    reading = useRef(false);
+  const latest = useRef(new Map<string, Reading>());
+  function open(item: Book, page?: number) {
+    reading.current = true;
+    popup(undefined);
+    setBook({ ...item, position: page ?? item.position });
+  }
+  async function scan(mode: "auto" | "add" | "drop" | "refresh" = "refresh") {
+    if (scanning.current || reading.current) {
+      if (mode === "drop") queuedDrop.current = true;
+      pending.current = true;
+      return;
+    }
+    if (queuedDrop.current) {
+      mode = "drop";
+      queuedDrop.current = false;
+    }
+    scanning.current = true;
     setBusy(true);
-    setError("");
+    if (mode !== "auto") {
+      setError("");
+    }
     try {
-      const folders = await window.folio.library(add);
+      const result =
+        mode === "drop"
+          ? await window.folio.dropped()
+          : {
+              roots: await window.folio.library(mode === "add"),
+              openId: undefined,
+            };
+      const folders = result.roots;
+      const all = collect(folders);
+      for (const [id, data] of latest.current) {
+        const item = all.get(id);
+        if (item) Object.assign(item, data);
+      }
       setRoots(folders);
       setTrail((previous) => {
         const path: Collection[] = [];
-        let level: (Collection | Book)[] = folders;
+        let level: Item[] = folders;
         for (const old of previous) {
           const match = level.find((item) => item.id === old.id);
           if (!match || !("children" in match)) break;
@@ -119,27 +206,100 @@ function App() {
         }
         return path;
       });
-      setRevision((n) => n + 1);
+      if (result.openId && all.has(result.openId))
+        open(all.get(result.openId)!);
     } catch {
       setError(
-        "Could not load the library. Check folder access and try again.",
+        mode === "drop"
+          ? "Drop a local folder, CBZ, CBR or PDF."
+          : "Could not refresh the library. Check folder access and retry.",
       );
     } finally {
+      scanning.current = false;
       setBusy(false);
+      if (pending.current && !reading.current) {
+        pending.current = false;
+        void scan("auto");
+      }
     }
   }
   useEffect(() => {
     void scan();
+    const changed = window.folio.onChange(() => void scan("auto"));
+    const dropped = window.folio.onDrop(() => {
+      dragging(false);
+      void scan("drop");
+    });
+    function keys(e: KeyboardEvent) {
+      if (reading.current) return;
+      if (e.ctrlKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        field.current?.focus();
+      }
+      if (e.key === "Escape") popup(undefined);
+    }
+    window.addEventListener("keydown", keys);
+    return () => {
+      changed();
+      dropped();
+      window.removeEventListener("keydown", keys);
+    };
   }, []);
+  function reset() {
+    search("");
+    filterBy("All books");
+    order("Title");
+  }
   function navigate(path: Collection[]) {
     setTrail(path);
+    reset();
     grid.current?.scrollTo(0, 0);
   }
   const current = trail.at(-1);
-  const items = current?.children ?? roots;
-  const count = current?.count ?? roots.reduce((n, r) => n + r.count, 0);
+  const items = listing(current?.children ?? roots, query, filter, sort);
+  const filtered = !!query.trim() || filter !== "All books";
+  const count = filtered
+    ? items.length
+    : (current?.count ?? roots.reduce((n, r) => n + r.count, 0));
+  function refreshItem(id: string, data: Reading) {
+    latest.current.set(id, data);
+    if (!reading.current)
+      setRoots((previous) => {
+        const item = collect(previous).get(id);
+        if (item) Object.assign(item, data);
+        return [...previous];
+      });
+  }
+  function act(item: Book, action: Change | "reveal") {
+    popup(undefined);
+    if (action === "reveal")
+      void window.folio
+        .reveal(item.id)
+        .catch(() => setError("File moved or unavailable."));
+    else
+      void window.folio
+        .change(item.id, action)
+        .then((data) => refreshItem(item.id, data))
+        .catch(() => setError("Could not save your changes."));
+  }
+  function show(item: Book, x: number, y: number) {
+    popup({
+      item,
+      x: Math.max(8, Math.min(x, innerWidth - 240)),
+      y: Math.max(8, Math.min(y, innerHeight - 300)),
+    });
+  }
+  function view(value: string) {
+    filterBy(value);
+    order(
+      ["Continue reading", "Recently read"].includes(value)
+        ? "Recently read"
+        : "Title",
+    );
+    grid.current?.scrollTo(0, 0);
+  }
   const choose = (
-    <button className="choose" disabled={busy} onClick={() => scan(true)}>
+    <button className="choose" disabled={busy} onClick={() => scan("add")}>
       <FolderPlus size={17} />
       {roots.length ? "Add folder" : "Choose folder"}
     </button>
@@ -148,11 +308,31 @@ function App() {
     <>
       <main
         inert={!!book}
+        onDragOver={(e) => {
+          e.preventDefault();
+          dragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.relatedTarget) dragging(false);
+        }}
+        onDrop={() => dragging(false)}
         onKeyDown={(e) => {
-          if ((e.key === "Backspace" || e.key === "Escape") && current)
+          if (menu || e.target instanceof HTMLSelectElement) return;
+          if (e.target instanceof HTMLInputElement) {
+            if (e.key === "Escape") {
+              search("");
+              e.target.blur();
+            }
+            return;
+          }
+          if (e.key === "Escape" && filtered) reset();
+          else if ((e.key === "Backspace" || e.key === "Escape") && current)
             navigate(trail.slice(0, -1));
         }}
       >
+        {drag && (
+          <div className="drop">Drop folders or books to add them to Folio</div>
+        )}
         {!roots.length ? (
           <section className="welcome">
             <svg
@@ -190,7 +370,20 @@ function App() {
               <LibraryBig size={21} />
               <b>Folio</b>
               <small>v{pkg.version}</small>
-              <div className="space" />
+              <label className="find">
+                <Search size={16} />
+                <input
+                  ref={field}
+                  type="search"
+                  aria-label="Search books"
+                  placeholder="Search books"
+                  value={query}
+                  onChange={(e) => {
+                    search(e.target.value);
+                    grid.current?.scrollTo(0, 0);
+                  }}
+                />
+              </label>
               {busy && <small role="status">Scanning…</small>}
               <button
                 title="Rescan library"
@@ -222,8 +415,76 @@ function App() {
                   </span>
                 ))}
               </nav>
+              <div className="tools">
+                <select
+                  aria-label="Filter books"
+                  value={filter}
+                  onChange={(e) => view(e.target.value)}
+                >
+                  {[
+                    "All books",
+                    "Unread",
+                    "Reading",
+                    "Completed",
+                    "Favorites",
+                    "Bookmarks",
+                    "Continue reading",
+                    "Recently read",
+                  ].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Sort books"
+                  value={sort}
+                  onChange={(e) => order(e.target.value)}
+                >
+                  {["Title", "Date added", "Recently read", "Progress"].map(
+                    (v) => (
+                      <option value={v} key={v}>
+                        Sort by {v.toLowerCase()}
+                      </option>
+                    ),
+                  )}
+                </select>
+                {!current && (
+                  <>
+                    <button
+                      aria-pressed={filter === "Continue reading"}
+                      onClick={() =>
+                        view(
+                          filter === "Continue reading"
+                            ? "All books"
+                            : "Continue reading",
+                        )
+                      }
+                    >
+                      Continue reading
+                    </button>
+                    <button
+                      aria-pressed={filter === "Recently read"}
+                      onClick={() =>
+                        view(
+                          filter === "Recently read"
+                            ? "All books"
+                            : "Recently read",
+                        )
+                      }
+                    >
+                      Recently read
+                    </button>
+                  </>
+                )}
+                {filtered && <button onClick={reset}>Clear</button>}
+              </div>
               <div className="heading">
-                <h2>{current?.name ?? "Collections"}</h2>
+                <h2>
+                  {query.trim()
+                    ? "Search results"
+                    : filtered
+                      ? filter
+                      : (current?.name ?? "Collections")}
+                </h2>
                 <small>
                   {count} {count === 1 ? "book" : "books"}
                 </small>
@@ -235,53 +496,106 @@ function App() {
                   min="112"
                   max="240"
                   value={size}
-                  onChange={(e) => setSize(+e.target.value)}
+                  onChange={(e) => {
+                    setSize(+e.target.value);
+                    localStorage.setItem("coverSize", e.target.value);
+                  }}
                 />
               </div>
               {error && <p role="alert">{error}</p>}
               {current?.unavailable ? (
                 <p>Folder unavailable. Reconnect it and rescan.</p>
               ) : !items.length ? (
-                <p>No CBZ, CBR or PDF books here. Add a folder or rescan.</p>
+                <p>
+                  {filtered
+                    ? "No matching books. Try clearing the filters."
+                    : "No CBZ, CBR or PDF books here. Add a folder or rescan."}
+                </p>
               ) : null}
-              <section
-                key={revision + ":" + current?.id}
-                className="grid"
-                style={{
-                  gridTemplateColumns:
-                    "repeat(auto-fill,minmax(" + size + "px,1fr))",
-                }}
-              >
-                {items.map((item) => (
+              <Grid
+                size={size}
+                items={items}
+                render={(item) => (
                   <Tile
                     key={item.id}
-                    position={
-                      positions.current.get(item.id) ??
-                      ("position" in item ? item.position : undefined)
-                    }
                     item={item}
+                    show={show}
                     enter={() =>
                       "children" in item
                         ? navigate([...trail, item])
-                        : setBook({
-                            ...item,
-                            position:
-                              positions.current.get(item.id) ?? item.position,
-                          })
+                        : open(item)
                     }
                   />
-                ))}
-              </section>
+                )}
+              />
             </div>
           </>
         )}
       </main>
+      {menu && (
+        <div
+          className="backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) popup(undefined);
+          }}
+        >
+          <section
+            className="actions"
+            aria-label="Book actions"
+            style={{ left: menu.x, top: menu.y }}
+          >
+            <strong>{menu.item.name}</strong>
+            <button autoFocus onClick={() => open(menu.item)}>
+              Open book
+            </button>
+            <button onClick={() => act(menu.item, { kind: "favorite" })}>
+              {menu.item.favorite
+                ? "Remove from favorites"
+                : "Add to favorites"}
+            </button>
+            <button
+              onClick={() =>
+                act(menu.item, {
+                  kind: menu.item.status === "Completed" ? "unread" : "read",
+                })
+              }
+            >
+              {menu.item.status === "Completed" ? "Mark unread" : "Mark read"}
+            </button>
+            {menu.item.status === "Reading" && (
+              <button onClick={() => act(menu.item, { kind: "unread" })}>
+                Mark unread
+              </button>
+            )}
+            <button onClick={() => act(menu.item, "reveal")}>
+              Show in folder
+            </button>
+            {menu.item.marks.map((n) => (
+              <button key={n} onClick={() => open(menu.item, n)}>
+                <Bookmark size={14} />
+                Page {n + 1}
+              </button>
+            ))}
+          </section>
+        </div>
+      )}
       {book && (
         <Reader
           book={book}
+          onUpdate={refreshItem}
           exit={(index) => {
-            if (index >= 0) positions.current.set(book.id, index);
+            reading.current = false;
+            const data = latest.current.get(book.id);
+            if (data)
+              refreshItem(
+                book.id,
+                index >= 0 ? { ...data, position: index } : data,
+              );
             setBook(undefined);
+            if (pending.current) {
+              pending.current = false;
+              void scan("auto");
+            }
           }}
         />
       )}

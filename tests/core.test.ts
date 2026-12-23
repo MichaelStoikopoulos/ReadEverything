@@ -70,7 +70,7 @@ test("multiple roots, hierarchy, scope, missing files and restart", async () => 
   const key = folder.children[0].id;
   assert.deepEqual(await lib.page(key, 1), images["2.png"]);
   await assert.rejects(lib.open("../outside"));
-  lib.save(key, 1);
+  lib.change(key, { kind: "position", page: 1, total: 3 });
   lib.close();
   lib = new Library(db);
   assert.match(JSON.stringify(await lib.scan()), /"position":1/);
@@ -241,4 +241,110 @@ test("fit preserves aspect ratios, gap and margins", () => {
     geometry(sizes, view, { ...defaults, fit: "Custom", zoom: 200 }).height,
     800,
   );
+});
+
+test("data follows moves, survives restart and stays separate from copies", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "folio-move-"));
+  const db = join(folder, "library.db"),
+    file = join(folder, "A.cbz");
+  await writeFile(file, files["Book 10.CbZ"]);
+  let lib = new Library(db);
+  const key = (await lib.scan([folder]))[0].children[0].id;
+  lib.change(key, { kind: "position", page: 1, total: 3 });
+  lib.change(key, { kind: "favorite" });
+  lib.change(key, { kind: "bookmark", page: 1 });
+  lib.close();
+  await rename(file, join(folder, "B.cbz"));
+  await writeFile(file, files["Book 10.CbZ"]);
+  lib = new Library(db);
+  const [copy, moved] = (await lib.scan())[0].children;
+  assert.ok("favorite" in moved && "favorite" in copy);
+  assert.equal(moved.id, key);
+  assert.equal(moved.favorite, true);
+  assert.deepEqual(moved.marks, [1]);
+  assert.equal(moved.position, 1);
+  assert.equal(copy.status, "Unread");
+  assert.equal(lib.change(key, { kind: "read" }).status, "Completed");
+  assert.equal(lib.change(key, { kind: "unread" }).position, 0);
+  assert.throws(() => lib.change(key, { kind: "bookmark", page: 3 }));
+  lib.close();
+});
+
+import { Watchers } from "../native/watch.js";
+import { mkdir, unlink } from "node:fs/promises";
+test("nested native events coalesce and a dropped file grants no sibling access", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "watch-"));
+  const sub = join(folder, "series");
+  await mkdir(sub);
+  const file = join(sub, "Comic.cbz");
+  let events = 0;
+  const watch = new Watchers(() => {
+    events++;
+  });
+  await watch.sync([folder]);
+  try {
+    await writeFile(file, "partial");
+    await writeFile(file, files["Book 10.CbZ"]);
+    await writeFile(join(sub, "other.pdf"), "anything");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(events, 1);
+    const lib = new Library(":memory:");
+    const { roots, openId } = await lib.drop([file]);
+    assert.equal(roots[0].count, 1);
+    assert.equal(roots[0].children[0].id, openId);
+    assert.equal(await lib.reveal(openId!), file);
+    await unlink(file);
+    await assert.rejects(lib.reveal(openId!));
+    lib.close();
+  } finally {
+    watch.close();
+  }
+});
+
+import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
+import { realpath } from "node:fs/promises";
+import { listing } from "../ui/shelf.js";
+test("v0.3 library migrates positions, filters and preserves bookmarks across reopen", async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), "migration-")));
+  const database = join(folder, "old.sqlite");
+  const path = join(folder, "Comic 10.cbz");
+  await writeFile(path, files["Book 10.CbZ"]);
+  const old = new DatabaseSync(database);
+  old.exec(
+    "CREATE TABLE roots(path TEXT PRIMARY KEY);CREATE TABLE progress(id TEXT PRIMARY KEY,page INTEGER NOT NULL); CREATE TABLE covers(id TEXT PRIMARY KEY, version TEXT NOT NULL, data BLOB NOT NULL);PRAGMA user_version=2;",
+  );
+  old.prepare("INSERT INTO roots VALUES(?)").run(folder);
+  old
+    .prepare("INSERT INTO progress VALUES(?,1)")
+    .run(createHash("sha256").update(path).digest("hex"));
+  old.close();
+  let lib = new Library(database);
+  const [first] = await lib.scan();
+  const item = first.children[0];
+  assert.ok("position" in item);
+  assert.equal(item.position, 1);
+  lib.change(item.id, { kind: "position", page: 1, total: 3 });
+  lib.change(item.id, { kind: "bookmark", page: 1 });
+  lib.change(item.id, { kind: "favorite" });
+  lib.close();
+  await writeFile(join(folder, "Comic 2.cbz"), files["Book 10.CbZ"]);
+  lib = new Library(database);
+  const roots = await lib.scan();
+  for (const filter of [
+    "Recently read",
+    "Favorites",
+    "Reading",
+    "Bookmarks",
+    "Continue reading",
+  ])
+    assert.equal(listing(roots, "", filter, "Title")[0].name, "Comic 10");
+  for (const sort of ["Recently read", "Progress"])
+    assert.equal(
+      listing(roots, "COMIC", "All books", sort)[0].name,
+      "Comic 10",
+    );
+  for (const sort of ["Title", "Date added"])
+    assert.equal(listing(roots, "comic", "All books", sort)[0].name, "Comic 2");
+  lib.close();
 });

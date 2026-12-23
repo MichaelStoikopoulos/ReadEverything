@@ -5,8 +5,12 @@ import { defaults, type Settings } from "./layout.js";
 export function Options({
   s,
   change,
+  marks,
+  jump,
 }: {
   s: Settings;
+  marks: number[];
+  jump: (page: number) => void;
   change: (s: Settings) => void;
 }) {
   return (
@@ -108,6 +112,25 @@ export function Options({
       <small className="motion-note">
         System reduced motion is on. Turns are instant.
       </small>
+      {marks.length > 0 && (
+        <label>
+          Bookmarks
+          <select
+            aria-label="Bookmarks"
+            value=""
+            onChange={(e) => jump(Number(e.target.value))}
+          >
+            <option value="" disabled>
+              Go to page…
+            </option>
+            {marks.map((n) => (
+              <option key={n} value={n}>
+                Page {n + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button onClick={() => change(defaults)}>Reset reading settings</button>
     </section>
   );

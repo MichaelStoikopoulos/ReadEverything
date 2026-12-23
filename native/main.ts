@@ -4,6 +4,7 @@ import {
   dialog,
   ipcMain,
   session,
+  shell,
   protocol,
   net,
 } from "electron";
@@ -44,7 +45,11 @@ void app.whenReady().then(async () => {
     number,
     { resolve: (value: unknown) => void; reject: (reason: Error) => void }
   >();
-  worker.on("message", ({ serial, result, error }) => {
+  worker.on("message", ({ serial, result, error, changed }) => {
+    if (changed) {
+      if (!win.isDestroyed()) win.webContents.send("library-changed");
+      return;
+    }
     const job = pending.get(serial);
     pending.delete(serial);
     if (error) job?.reject(Error(error));
@@ -94,7 +99,9 @@ void app.whenReady().then(async () => {
     "library",
     "open",
     "page",
-    "save",
+    "change",
+    "reveal",
+    "drop",
     "cover",
     "range",
     "cache",
@@ -106,7 +113,16 @@ void app.whenReady().then(async () => {
       )
         throw Error("Invalid sender");
       let paths: string[] = [];
-      if (action === "library") {
+      if (action === "drop") {
+        if (
+          !Array.isArray(key) ||
+          !key.length ||
+          key.length > 100 ||
+          key.some((p) => typeof p !== "string")
+        )
+          throw Error("Invalid drop");
+        paths = key;
+      } else if (action === "library") {
         if (key === true)
           paths = (
             await dialog.showOpenDialog(win, {
@@ -118,7 +134,18 @@ void app.whenReady().then(async () => {
       if (stopped || pending.size >= 32)
         throw Error("Library unavailable. Please retry.");
       return new Promise((resolve, reject) => {
-        pending.set(++serial, { resolve, reject });
+        pending.set(++serial, {
+          resolve:
+            action === "reveal"
+              ? (file) => {
+                  if (typeof file !== "string")
+                    return reject(Error("File unavailable"));
+                  shell.showItemInFolder(file);
+                  resolve(undefined);
+                }
+              : resolve,
+          reject,
+        });
         worker.postMessage({
           serial,
           method: action === "library" ? "scan" : action,

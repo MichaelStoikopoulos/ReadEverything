@@ -1,14 +1,28 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { Library } from "./library.js";
 
+import { Watchers } from "./watch.js";
+const notify = () => parentPort!.postMessage({ changed: true });
+const watchers = new Watchers(notify);
+setInterval(() => {
+  watchers.close();
+  notify();
+}, 90000).unref();
 const library = new Library(workerData);
 type Job =
   | {
       serial: number;
-      method: "scan" | "open" | "page" | "save" | "cover";
+      method: "scan" | "open" | "page" | "reveal" | "cover" | "drop";
       paths: string[];
       key: string;
       index: number;
+    }
+  | {
+      serial: number;
+      method: "change";
+      index: Parameters<Library["change"]>[1];
+      key: string;
+      paths: never;
     }
   | {
       serial: number;
@@ -26,8 +40,17 @@ type Job =
     };
 async function run({ method, key, index, paths }: Job) {
   switch (method) {
-    case "scan":
-      return library.scan(paths);
+    case "drop":
+    case "scan": {
+      const result =
+        method === "scan"
+          ? await library.scan(paths)
+          : await library.drop(paths);
+      await watchers.sync(library.roots());
+      return result;
+    }
+    case "reveal":
+      return library.reveal(key);
     case "open":
       return library.open(key);
     case "page":
@@ -38,8 +61,8 @@ async function run({ method, key, index, paths }: Job) {
       return library.cache(key, index);
     case "range":
       return library.range(key, index);
-    case "save":
-      return library.save(key, index);
+    case "change":
+      return library.change(key, index);
   }
 }
 parentPort!.on("message", async (job: Job) => {

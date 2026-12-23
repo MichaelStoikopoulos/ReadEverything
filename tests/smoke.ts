@@ -1,3 +1,4 @@
+import { libraryChecks } from "./library.js";
 import { readerChecks } from "./reader.js";
 import { png } from "./books.js";
 import { _electron } from "playwright";
@@ -200,6 +201,7 @@ try {
   await page.getByLabel("Back to library").click();
   for (const [name, data] of Object.entries(files))
     assert.deepEqual(await readFile(join(dir, name)), Buffer.from(data));
+  await libraryChecks(page, dir, files["Book 10.CbZ"]);
   assert.deepEqual(errors, []);
   console.log("Desktop smoke passed");
 } finally {

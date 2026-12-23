@@ -8,8 +8,10 @@ import {
   SlidersHorizontal,
   BookOpen,
   ArrowLeftRight,
+  Heart,
+  Bookmark,
 } from "lucide-react";
-import type { Book } from "../shared.js";
+import type { Book, Reading, Change } from "../shared.js";
 import { openBook, readError, type Pages } from "./document.js";
 import { gesture } from "./navigation.js";
 import { preferences } from "./layout.js";
@@ -19,10 +21,22 @@ import { Options, Progress } from "./controls.js";
 export function Reader({
   book,
   exit,
+  onUpdate,
 }: {
   book: Book;
+  onUpdate: (id: string, data: Reading) => void;
   exit: (index: number) => void;
 }) {
+  const [reading, metadata] = useState<Reading>(book);
+  function edit(value: Change) {
+    void window.folio
+      .change(book.id, value)
+      .then((data) => {
+        metadata(data);
+        onUpdate(book.id, data);
+      })
+      .catch(() => warn("Could not save reading data"));
+  }
   const frame = useRef<HTMLDivElement>(null),
     surface = useRef<HTMLDivElement>(null);
   const player = useRef<ReturnType<typeof stage> | null>(null);
@@ -63,9 +77,7 @@ export function Reader({
             setGroup(visible);
             if (saved !== i) {
               saved = i;
-              void window.folio
-                .save(book.id, i)
-                .catch(() => warn("Position not saved"));
+              edit({ kind: "position", page: i, total: doc.count });
             }
           },
           fail,
@@ -273,6 +285,25 @@ export function Reader({
           <strong>{book.name}</strong>
           {warning && <small>{warning}</small>}
           <button
+            title="Favorite"
+            aria-label="Favorite"
+            aria-pressed={reading.favorite}
+            onClick={() => edit({ kind: "favorite" })}
+          >
+            <Heart fill={reading.favorite ? "currentColor" : "none"} />
+          </button>
+          <button
+            title="Bookmark page"
+            aria-label="Bookmark page"
+            disabled={current < 0}
+            aria-pressed={reading.marks.includes(current)}
+            onClick={() => edit({ kind: "bookmark", page: current })}
+          >
+            <Bookmark
+              fill={reading.marks.includes(current) ? "currentColor" : "none"}
+            />
+          </button>
+          <button
             title="Double page"
             aria-label="Double page"
             aria-pressed={s.layout === "Double"}
@@ -309,7 +340,18 @@ export function Reader({
             {full ? <Minimize /> : <Maximize />}
           </button>
         </header>
-        {menu && <Options s={s} change={change} />}
+        {menu && (
+          <Options
+            s={s}
+            change={change}
+            marks={reading.marks}
+            jump={(page) => {
+              player.current?.seek(page);
+              options(false);
+              frame.current?.focus();
+            }}
+          />
+        )}
         {pages && (
           <footer>
             <button

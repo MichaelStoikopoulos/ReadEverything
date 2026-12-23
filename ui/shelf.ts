@@ -1,0 +1,69 @@
+import type { Book, Folder } from "../shared.js";
+export type Item = Book | Folder;
+export function collect(items: Item[], result = new Map<string, Book>()) {
+  for (const item of items) {
+    if ("children" in item) collect(item.children, result);
+    else result.set(item.id, item);
+  }
+  return result;
+}
+const compare = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+}).compare;
+export function fraction(book: Book) {
+  return book.status === "Completed"
+    ? 1
+    : book.total && book.status === "Reading"
+      ? (book.position + 1) / book.total
+      : 0;
+}
+export function listing(
+  source: Item[],
+  query: string,
+  filter: string,
+  sort: string,
+) {
+  const needle = query.trim().toLocaleLowerCase();
+  const browsing = !needle && filter === "All books";
+  if (browsing && sort === "Title") return source;
+  const items = browsing
+    ? [...source]
+    : Array.from(collect(source).values()).filter(
+        (b) =>
+          b.name.toLocaleLowerCase().includes(needle) &&
+          (filter === "All books" ||
+            filter === b.status ||
+            (filter === "Favorites" && b.favorite) ||
+            (filter === "Bookmarks" && b.marks.length > 0) ||
+            (filter === "Recently read" && b.recent > 0) ||
+            (filter === "Continue reading" && b.status === "Reading")),
+      );
+  function score(book: Book) {
+    switch (sort) {
+      case "Date added":
+        return book.added;
+      case "Recently read":
+        return book.recent;
+      case "Progress":
+        return fraction(book);
+      default:
+        return 0;
+    }
+  }
+  const scores = new Map<string, number>();
+  for (const item of items) {
+    if ("children" in item) {
+      let value = 0;
+      for (const book of collect(item.children).values())
+        value = Math.max(value, score(book));
+      scores.set(item.id, value);
+    } else scores.set(item.id, score(item));
+  }
+  return items.sort(
+    (a, b) =>
+      Number("children" in b) - Number("children" in a) ||
+      scores.get(b.id)! - scores.get(a.id)! ||
+      compare(a.name, b.name),
+  );
+}

@@ -1,8 +1,21 @@
-export type Book = {
+export type Reading = {
+  position: number;
+  added: number;
+  recent: number;
+  total: number;
+  favorite: boolean;
+  status: "Unread" | "Reading" | "Completed";
+  marks: number[];
+};
+export type Change =
+  | { kind: "favorite" | "read" | "unread" }
+  | { kind: "bookmark"; page: number }
+  | { kind: "position"; page: number; total: number };
+export type Book = Reading & {
   id: string;
   name: string;
   format: "cbz" | "cbr" | "pdf";
-  position: number;
+  version: string;
 };
 export type Folder = {
   id: string;
@@ -26,7 +39,11 @@ export interface Bridge {
     request: { version: string; data: Uint8Array },
   ): Promise<void>;
   page(id: string, index: number): Promise<Uint8Array>;
-  save(id: string, index: number): Promise<void>;
+  change(id: string, change: Change): Promise<Reading>;
+  reveal(id: string): Promise<void>;
+  onChange(callback: () => void): () => void;
+  onDrop(callback: () => void): () => void;
+  dropped(): Promise<{ roots: Folder[]; openId?: string }>;
 }
 declare global {
   interface Window {

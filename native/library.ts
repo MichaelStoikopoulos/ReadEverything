@@ -1,10 +1,18 @@
 import { imageSize } from "image-size";
 import { DatabaseSync } from "node:sqlite";
 import { readdir, realpath, stat, open } from "node:fs/promises";
-import { basename, join, extname, relative, isAbsolute } from "node:path";
+import {
+  dirname,
+  basename,
+  join,
+  extname,
+  relative,
+  isAbsolute,
+} from "node:path";
 import { createHash } from "node:crypto";
 import { detectContainer, inspect, natural } from "./archive.js";
-import type { Bridge, Folder } from "../shared.js";
+import { migrate, register, records, updateReading } from "./catalog.js";
+import type { Book, Change, Bridge, Folder } from "../shared.js";
 
 function id(path: string) {
   return createHash("sha256").update(path).digest("hex");
@@ -34,22 +42,70 @@ export class Library {
  CREATE TABLE covers(id TEXT PRIMARY KEY, version TEXT NOT NULL, data BLOB NOT NULL);
  PRAGMA user_version=2;
  COMMIT;`);
+    migrate(this.db);
   }
   close() {
     this.db.close();
   }
+  roots() {
+    return this.db
+      .prepare("SELECT path FROM roots")
+      .all()
+      .map((row) => String(row.path));
+  }
+  async reveal(key: string) {
+    return (await this.resolve(key)).file;
+  }
   async scan(paths: string[] = []) {
-    for (const path of paths)
-      this.db
-        .prepare("INSERT OR IGNORE INTO roots VALUES (?)")
-        .run(await realpath(path));
-    const next = new Map<string, Entry>();
-    const positions = new Map(
-      this.db
-        .prepare("SELECT * FROM progress")
-        .all()
-        .map((row) => [String(row.id), Number(row.page)]),
+    const added = await Promise.all(
+      paths.map(async (path) => {
+        const file = await realpath(path);
+        const info = await stat(file);
+        if (
+          !info.isDirectory() &&
+          (!info.isFile() || !/[.](cbz|cbr|pdf)$/i.test(file))
+        )
+          throw Error("Drop a folder, CBZ, CBR or PDF");
+        return { file, individual: Number(info.isFile()) };
+      }),
     );
+    for (const { file, individual } of added)
+      this.db
+        .prepare("INSERT OR REPLACE INTO roots(path,individual) VALUES (?,?)")
+        .run(file, individual);
+    const next = new Map<string, Entry>();
+    const legacy = new Map<string, string>();
+    const books: Book[] = [];
+    const previous = this.entries;
+    async function add(folder: Folder, root: string, file: string) {
+      const ext = extname(file),
+        format = ext.slice(1).toLowerCase();
+      if (format !== "cbz" && format !== "cbr" && format !== "pdf") return;
+      try {
+        const info = await stat(file, { bigint: true });
+        if (!info.isFile()) return;
+        const pathId = id(file);
+        const key =
+          info.ino && info.birthtimeNs > 0n && info.nlink === 1n
+            ? id([info.dev, info.ino, info.birthtimeNs].join(":"))
+            : pathId;
+        const version = [info.size, info.mtimeNs, info.ctimeNs].join(":");
+        const old = previous.get(key);
+        next.set(key, old?.file === file ? old : { root, file, version: "" });
+        legacy.set(key, pathId);
+        const book = {
+          id: key,
+          name: basename(file, ext),
+          format,
+          version,
+        } as Book;
+        books.push(book);
+        folder.children.push(book);
+        folder.count++;
+      } catch {
+        /* A concurrent rename is reconciled on the next scan. */
+      }
+    }
     async function walk(root: string, path: string) {
       const folder: Folder = {
         id: id(path),
@@ -71,21 +127,7 @@ export class Library {
             const child = await walk(root, file);
             folder.children.push(child);
             folder.count += child.count;
-          } else if (item.isFile()) {
-            const ext = extname(file),
-              format = ext.slice(1).toLowerCase();
-            if (format !== "cbz" && format !== "cbr" && format !== "pdf")
-              continue;
-            const key = id(file);
-            next.set(key, { root, file, version: "" });
-            folder.children.push({
-              id: key,
-              name: basename(file, ext),
-              format,
-              position: positions.get(key) ?? 0,
-            });
-            folder.count++;
-          }
+          } else if (item.isFile()) await add(folder, root, file);
         }
       } catch {
         folder.unavailable = true;
@@ -93,11 +135,39 @@ export class Library {
       return folder;
     }
     const roots: Folder[] = [];
-    for (const { path } of this.db.prepare("SELECT path FROM roots").all())
-      roots.push(await walk(String(path), String(path)));
+    const loose: Folder = {
+      id: id("loose"),
+      name: "Individual books",
+      count: 0,
+      children: [],
+    };
+    for (const row of this.db
+      .prepare("SELECT path,individual FROM roots ORDER BY individual,path")
+      .all()) {
+      const path = String(row.path);
+      if (!row.individual) roots.push(await walk(path, path));
+      else if (
+        ![...next.values()].some((entry) => entry.file === path) &&
+        (await realpath(path).catch(() => null)) === path
+      )
+        await add(loose, dirname(path), path);
+    }
+    if (loose.count) roots.push(loose);
+    register(this.db, legacy);
+    const data = records(this.db);
+    for (const book of books) Object.assign(book, data.get(book.id));
+    for (const key of this.manifests.keys())
+      if (previous.get(key) !== next.get(key)) this.manifests.delete(key);
     this.entries = next;
-    this.manifests.clear();
     return roots;
+  }
+  async drop(paths: string[]) {
+    const roots = await this.scan(paths);
+    const first = paths.length === 1 ? await realpath(paths[0]) : undefined;
+    return {
+      roots,
+      openId: [...this.entries].find(([, e]) => e.file === first)?.[0],
+    };
   }
   private async resolve(key: string) {
     const entry = this.entries.get(key);
@@ -215,11 +285,8 @@ export class Library {
       throw Error("Unsupported or oversized image");
     return bytes;
   }
-  save(key: string, page: number) {
-    if (!this.entries.has(key) || !Number.isSafeInteger(page) || page < 0)
-      throw Error("Invalid position");
-    this.db
-      .prepare("INSERT OR REPLACE INTO progress VALUES (?,?)")
-      .run(key, page);
+  change(key: string, change: Change) {
+    if (!this.entries.has(key)) throw Error("Unknown book");
+    return updateReading(this.db, key, change);
   }
 }
