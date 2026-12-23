@@ -1,1 +1,7 @@
 *.cmd text eol=crlf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.cts text eol=lf
+*.css text eol=lf
+*.cbr binary
+*.7z binary
