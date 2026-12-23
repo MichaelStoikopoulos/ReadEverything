@@ -75,6 +75,7 @@ Checked items have evidence below. Combined items remain open when a component s
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Gold book icon v0.5.1 | [Windows packaging and public upgrade](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51420976150), Linux packaged suites | Passed | Verified the saved Windows icon images, welcome artwork, both desktop suites and live upgrade from v0.3.2. Visual taskbar and pin-cache behavior remain manual checks. |
 | Phase 4 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51414980634) | Passed | Both packaged suites, ZIP and updater checks passed. Published unsigned v0.5.0. The v0.3.2 updater installed the public build in place and left no staging files. |
 | Phase 4 Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 23 core and 5 updater tests. Both packaged suites passed, including EPUB position after reflow and reopen, restricted resources, real archives, per-book crop and rotation, shortcuts, cache clearing and folder removal. |
 | Phase 4 supplemental | Packaged Linux app with offline Chromium context and reload, separate archive size checks | Passed | Light, dark and emulated system theme, accent, reader background, sensitivity setting and resume off. Rejected a 32 MiB + 1 byte image and 2 MiB + 1 byte XHTML chapter. Disconnected Windows startup and manual accessibility checks remain open. |
