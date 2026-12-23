@@ -160,10 +160,19 @@ function App() {
     pending = useRef(false),
     reading = useRef(false);
   const latest = useRef(new Map<string, Reading>());
+  const revisions = useRef(new Map<string, number>());
+  async function edit(id: string, change: Change) {
+    const revision = (revisions.current.get(id) ?? 0) + 1;
+    revisions.current.set(id, revision);
+    const result = await window.folio.change(id, change);
+    if (revisions.current.get(id) === revision) refreshItem(id, result);
+    return result;
+  }
   function open(item: Book, page?: number) {
     reading.current = true;
     popup(undefined);
-    setBook({ ...item, position: page ?? item.position });
+    const saved = latest.current.get(item.id) ?? item;
+    setBook({ ...item, ...saved, position: page ?? saved.position });
   }
   async function scan(mode: "auto" | "add" | "drop" | "refresh" = "refresh") {
     if (scanning.current || reading.current) {
@@ -277,10 +286,9 @@ function App() {
         .reveal(item.id)
         .catch(() => setError("File moved or unavailable."));
     else
-      void window.folio
-        .change(item.id, action)
-        .then((data) => refreshItem(item.id, data))
-        .catch(() => setError("Could not save your changes."));
+      void edit(item.id, action).catch(() =>
+        setError("Could not save your changes."),
+      );
   }
   function show(item: Book, x: number, y: number) {
     popup({
@@ -582,15 +590,13 @@ function App() {
       {book && (
         <Reader
           book={book}
-          onUpdate={refreshItem}
+          update={edit}
           exit={(index) => {
             reading.current = false;
-            const data = latest.current.get(book.id);
-            if (data)
-              refreshItem(
-                book.id,
-                index >= 0 ? { ...data, position: index } : data,
-              );
+            // The final SQLite reply can arrive after the next click.
+            const data = latest.current.get(book.id) ?? book;
+            if (index >= 0) refreshItem(book.id, { ...data, position: index });
+            else if (latest.current.has(book.id)) refreshItem(book.id, data);
             setBook(undefined);
             if (pending.current) {
               pending.current = false;

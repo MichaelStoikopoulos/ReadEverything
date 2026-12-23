@@ -21,19 +21,19 @@ import { Options, Progress } from "./controls.js";
 export function Reader({
   book,
   exit,
-  onUpdate,
+  update,
 }: {
   book: Book;
-  onUpdate: (id: string, data: Reading) => void;
+  update: (id: string, change: Change) => Promise<Reading>;
   exit: (index: number) => void;
 }) {
   const [reading, metadata] = useState<Reading>(book);
+  const lastEdit = useRef(0);
   function edit(value: Change) {
-    void window.folio
-      .change(book.id, value)
+    const revision = ++lastEdit.current;
+    void update(book.id, value)
       .then((data) => {
-        metadata(data);
-        onUpdate(book.id, data);
+        if (revision === lastEdit.current) metadata(data);
       })
       .catch(() => warn("Could not save reading data"));
   }
