@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for local comics and PDFs. Version 0.4.0 adds watched folders, search, reading history, favorites and page bookmarks.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.5.0 adds EPUB, CB7, CBT, ZIP and RAR reading, library management and reader customization.
 
 ## Windows x64 quick start
 
@@ -35,7 +35,7 @@ On Windows, **Start Folio.cmd** is the source launcher. Keep it beside both pack
 
 ## Library
 
-Choose one or more folders or drop folders into the library. Folio shows the original hierarchy. Use the breadcrumbs, Backspace or Escape to go up. Cover size is saved automatically. Drop a CBZ, CBR or PDF to open it and list it under **Individual books** if it is outside your existing folders. Dropping several files adds them together. Only dropped files and chosen folders are indexed.
+Choose one or more folders or drop folders into the library. Folio shows the original hierarchy. Use the breadcrumbs, Backspace or Escape to go up. Cover size is saved automatically. Drop a supported book to open it and list it under **Individual books** if it is outside your existing folders. Dropping several files adds them together. Only dropped files and chosen folders are indexed.
 
 - Press **Ctrl+F** to search by title within the current folder and its descendants. Search at Library to include all roots. Use the first menu for unread, reading, completed, favorite and bookmarked books. **Clear** restores the folder view.
 - Sort by natural title, newest addition, recent reading or progress. In the folder view, collections stay first and use their highest matching book value. Existing files discovered together have the same date added.
@@ -43,9 +43,24 @@ Choose one or more folders or drop folders into the library. Folio shows the ori
 - Right-click a book or use its **…** button to open it, toggle favorites, mark read or unread, jump to bookmarks or show the original in its folder. Mark unread resets the resume page. It keeps bookmarks, favorites and history.
 - In the reader, click the heart to favorite the book and the bookmark icon to save or remove the current page. Open **Reading settings → Bookmarks** to jump to a saved page.
 
-Native filesystem watchers wait for 850 ms of quiet before a background scan. A periodic 90-second scan and the manual refresh button reconcile missed changes. A partial file may show a temporary error until another write triggers a retry. Changes received while reading are applied on return to the shelf. During a scan the worker checks the selected trees again. Only nearby tiles and changed covers need rendering. Large collections (over 80 items) use a window of rows around the viewport.
+With watching enabled, native filesystem watchers wait for 850 ms of quiet before a background scan. A periodic 90-second scan and the manual refresh button reconcile missed changes. A partial file may show a temporary error until another write triggers a retry. Changes received while reading are applied on return to the shelf. During a scan the worker checks the selected trees again. Only nearby tiles and changed covers need rendering. Large collections (over 80 items) use a window of rows around the viewport.
 
-## Reading
+## Settings
+
+Open the gear in the library. Changes save locally.
+
+- **Appearance** controls the light, dark or system theme, accent, cover size and interface animations. Reader background brightness changes the area around the page and leaves the artwork untouched.
+- **Reading** sets comic and PDF layout, fit, manga direction and turn animation. You can also adjust wheel sensitivity, idle controls and resume behavior.
+- **Library** lists sources. Add a folder, rescan, switch automatic watching on or off, or clear cached covers. Use the trash icon and confirm **Remove** to forget a source. Its files and reading history stay on disk. Covers regenerate on demand.
+- **Shortcuts** lets you assign an extra letter to next page, previous page, fullscreen or return to library. Standard keys remain available.
+
+## Reading EPUBs
+
+Open **Reading settings** for typeface, size, line spacing and chapter navigation. The default Pages mode reflows text into horizontal pages. Choose Continuous to scroll vertically. Bookmarks and resume use text positions so the same passage can be found after changing the font or window size.
+
+Folio reads a subset of DRM-free EPUB with UTF-8 XML and XHTML. It rebuilds headings, paragraphs and local raster images in a simplified layout. Author styles, scripts, remote content, fixed layouts, vector drawings and interactive elements are unsupported. Some books may have no usable cover. Limits include 512 spine items, 2 MiB per XML or chapter file and 8 MiB total text input.
+
+## Reading comics and PDFs
 
 Click a book to open it. Click the page to show or hide controls. Enter reveals them from the reading canvas.
 
@@ -64,7 +79,8 @@ Click the page or press Enter on the canvas to reveal the controls. Open the sli
 - **Double** pairs pages 1–2, 3–4 and so on. **Separate cover** starts with page 1 alone. **Automatic** uses the separate-cover layout when the window is at least 1.25 times as wide as it is tall and single pages otherwise. If either page is landscape or unreadable, its pair splits into individual turns. Switching layouts keeps the selected page, including the second page of a pair.
 - **Manga mode** reverses page placement, horizontal arrows and slide direction. Wheel down and Space still advance. The page slider follows numerical order. Progress tracks the selected page within a spread.
 - Choose whole page, height, width, original size or custom zoom (25–400% of natural dimensions). Adjust alignment, margins and the gap between pages. Drag the artwork to pan. Custom zoom or overflowing artwork reserves wheel input for panning. Use arrow keys, Space or the footer buttons to turn. Raster resolution is capped at 3,072 pixels on the long edge, so high zoom can look soft.
-- **Page turn speed** controls a short 16-pixel slide with a fade. Start at 1× (320 ms), move left to slow down (0.5×, 640 ms) or right to speed up (2×, 160 ms). The speed is saved locally. Switching **Animate turns** off keeps the selected speed for later and makes turns instant. The system reduced-motion setting always takes priority. Rotation, border cropping and per-book overrides remain future work.
+- **Page turn speed** controls a short 16-pixel slide with a fade. Start at 1× (320 ms), move left to slow down (0.5×, 640 ms) or right to speed up (2×, 160 ms). The speed is saved locally. Switching **Animate turns** off keeps the selected speed for later and makes turns instant. The system reduced-motion setting always takes priority. Enable **Only this book** before making changes to keep them specific to that title. Turning it off restores shared settings.
+- **Rotation** turns pages in 90° increments. **Trim white edges** estimates near-white borders and crops up to 20% per edge for display. Turn it off if pale content is clipped. Neither option rewrites the book.
 
 The current page is saved after it renders. Roots, reading state, bookmarks and cached thumbnails live in `library.sqlite` in Electron's userData directory (normally `%APPDATA%\folio` on Windows). Existing path-based positions are imported on discovery. Open your original library once after upgrading before moving books. On supported filesystems Folio uses device, file ID and birth time to recognize same-volume moves within indexed folders. Hard links or missing identifiers fall back to paths. Copies, cross-drive moves, replaced files, moved roots and individual files moved outside watched folders may lose their association. Missing roots retain their records.
 
@@ -74,15 +90,18 @@ The current page is saved after it renders. Roots, reading state, bookmarks and 
 | --- | --- |
 | CBZ | Deflated ZIP with PNG pages stored in 10, 2, 1 order and read as 1, 2, 10 |
 | CBR | Single-volume RAR4 and RAR5 with both stored and solid-compressed PNG pages. |
+| CB7, CBT, ZIP | 7z, uncompressed TAR with a ustar header and ZIP with JPEG, WebP and GIF pages |
+| RAR | Single-volume solid RAR5 with PNG pages |
+| EPUB | Two-chapter reflowable EPUB 3 with local JPEG, bookmarks, reflow and continuous scrolling |
 | PDF | Three-page PDFs including a 128 MiB fixture with an unused padding stream |
 
 Folio lists files by extension and selects the decoder from their contents. A ZIP comic named `.cbr` uses the ZIP reader, and a RAR named `.cbz` uses the RAR reader. The library label still reflects the filename. A 7z archive or PDF with a comic extension can also open. Folio leaves the file and its name unchanged. Unknown headers produce an error showing the first eight bytes in hexadecimal.
 
-Encrypted and multipart archives are unsupported. Solid RAR files can be slower to seek because 7-Zip may need to decode earlier entries before returning the requested page. JPEG, WebP and GIF are recognized but only PNG was exercised. Animated playback, raw ZIP/RAR extensions, EPUB, CB7 and CBT are outside this build. Complex PDFs, embedded fonts, very large files and damaged documents need broader testing.
+Encrypted and multipart archives are unsupported. Solid RAR files can be slower to seek because 7-Zip may need to decode earlier entries before returning the requested page. GIF pages display as still images. Complex PDFs, embedded fonts, very large files and damaged documents need broader testing.
 
 - Native 7-Zip reads individual members without a shell or disk extraction. For RAR decoder failures, unrar-async 3.1.0 provides a local UnRAR worker fallback. Limits include a 4 MiB listing, 10,000 entries, 32 MiB per image, 4 GiB total declared member bytes, 40 megapixels per image and 15 seconds per command. These checks do not provide full isolation against hostile decoders or concurrent filesystem changes.
 - PDFs must be smaller than 2 GiB. PDF.js requests data on demand via reads of up to 1 MiB per IPC call. Complex documents can still consume substantial memory. No PDF scripting, links or interactive forms. PDF.js worker, character maps, fonts, color profiles and decoder assets ship locally.
-- Covers are generated near the viewport from the first decodable page among the first three. SQLite retains up to 4,096 thumbnails of at most 256 KiB each. Rescan if a change is missed. If a page fails, use the arrows to continue. The index is rescanned at launch. Removing saved roots remains future work.
+- Covers are generated near the viewport from the first decodable page among the first three. SQLite retains up to 4,096 thumbnails of at most 256 KiB each. Rescan if a change is missed. If a page fails, use the arrows to continue. The index is rescanned at launch. Manage saved roots in Settings.
 
 ## Architecture and distribution
 
@@ -104,7 +123,7 @@ npm run smoke
 npm run fixtures
 ```
 
-The check runs strict type checking, ESLint and Prettier. Core tests cover real archive bytes, natural order, library scope, restart persistence and input logic. The build produces `dist/`. The Playwright smoke test rebuilds, launches Electron with an isolated profile, substitutes only the OS picker result, and checks real files, covers, page colors, navigation, reopening, overlays, reduced motion, corrupt input and unchanged originals. It also checks watcher updates, bookmark navigation, search and filtering, drag-and-drop, and scrolling a collection of 1,000 generated three-page CBZ files. On headless Linux use `xvfb-run -a npm run smoke`. Playwright's Linux launch disables Chromium sandboxing for this generated-fixture test. Normal startup retains sandboxing. The cloud machine lacked a configured sandbox helper, so a normal interactive launch remains unverified.
+The check runs strict type checking, ESLint and Prettier. Core tests cover real archive bytes, natural order, library scope, restart persistence and input logic. The build produces `dist/`. The Playwright smoke test rebuilds, launches Electron with an isolated profile, substitutes only the OS picker result, and checks real files, covers, page colors, navigation, reopening, overlays, reduced motion, corrupt input and unchanged originals. It also checks watcher updates, bookmark navigation, search and filtering, drag-and-drop, and scrolling a collection of 1,000 generated three-page CBZ files. A second desktop suite checks extended archives, EPUB resource isolation and navigation, settings, per-book rotation and cropping, shortcut assignment and source removal. On headless Linux use `xvfb-run -a npm run smoke`. Playwright's Linux launch disables Chromium sandboxing for this generated-fixture test. Normal startup retains sandboxing. The cloud machine lacked a configured sandbox helper, so a normal interactive launch remains unverified.
 
 ### Packaging
 
@@ -112,10 +131,12 @@ Run `npm run package` on Windows x64 after `npm ci`. This requires network acces
 
 ### Windows acceptance
 
-1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51336252805) passed the launcher install, static checks, 26 tests, packaged Folio.exe desktop test, ZIP integrity check and in-place update test for v0.4.0. The [live Windows upgrade](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51336252805/job/158597463431) from the published v0.3.2 also passed. The remaining steps require manual verification.
+1. [Windows CI](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51414980634) passed the launcher install, static checks, 28 tests, both packaged Folio.exe desktop suites, ZIP integrity check and in-place update test for v0.5.0. The [live Windows upgrade](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51414980634/job/158870821688) from the published v0.3.2 also passed. The remaining steps require manual verification.
 2. Run `npm run fixtures` and copy the printed temporary folder path. Run `npm start`. Cancel the real picker, reopen it, select that folder and another root. Follow the nested Unicode folders. Books 1 and 2 are stored RAR4 and RAR5, Books 4 and 5 are solid-compressed RAR4 and RAR5, Book 6 is ZIP named CBR, Book 7 is 7z named CBR, Book 8 is RAR5 named CBZ, Book 10 is CBZ, and Print and Print copy are PDFs with different extensions. Expect red, green, blue in sequence. Broken should show a recoverable error. The desktop suite also creates a five-page CBZ with a wide third page for spread tests.
 3. Repeat with permitted compressed non-solid RAR4 and RAR5 comics created with WinRAR. Verify the archive type and compression method independently, confirm page order, and check distinct encrypted and multipart errors. Compare source hashes with PowerShell `Get-FileHash` before and after.
 4. Disconnect the network, restart, verify exact resume and test physical mouse and precision trackpad input, rapid reversals, slider focus, keyboard-only use and reduced motion. Check small and maximized windows at 100%, 125%, 150% and 200% scaling. Profile long sessions and large libraries on real hardware before making frame-rate claims.
 5. Test extraction on a clean Windows PC. Drag a folder from Explorer, try **Show in folder** and confirm the correct file is selected. Signing and an installer remain future work.
+
+6. Open a local EPUB and a comic. Check keyboard focus, contrast and controls at 100%, 150% and 200% scaling, including the system theme and reduced motion.
 
 See [the checklist](DEVELOPMENT_CHECKLIST.md) for the evidence and remaining phases.

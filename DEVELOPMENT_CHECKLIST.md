@@ -58,15 +58,15 @@ Checked items have evidence below. Combined items remain open when a component s
 - [ ] Benchmark a large mixed collection on user hardware.
 
 ## Phase 4 — Formats and polish
-- [ ] EPUB pagination, typography, optional continuous mode and exact location persistence.
-- [ ] Actual CB7, CBT, ZIP, RAR support with genuine fixtures.
-- [ ] JPEG, PNG, WebP and practical GIF support; natural archive ordering.
-- [ ] Encrypted/corrupt, untrusted, oversized and unsafe archive cases fail gracefully.
-- [ ] Light/dark/system appearance; independent reader brightness; accent and cover size.
-- [ ] Default and per-book reading settings, scroll sensitivity, transition and auto-resume.
-- [ ] Reader calibration rotation and optional whitespace crop; preserve source.
-- [ ] Library root management, watcher toggle, rescan, cache management.
-- [ ] Shortcut reference and remapping.
+- [x] EPUB pagination, typography, optional continuous mode and exact location persistence.
+- [x] Actual CB7, CBT, ZIP, RAR support with genuine fixtures.
+- [x] JPEG, PNG, WebP and practical GIF support; natural archive ordering.
+- [x] Encrypted/corrupt, untrusted, oversized and unsafe archive cases fail gracefully.
+- [x] Light/dark/system appearance; independent reader brightness; accent and cover size.
+- [x] Default and per-book reading settings, scroll sensitivity, transition and auto-resume.
+- [x] Reader calibration rotation and optional whitespace crop; preserve source.
+- [x] Library root management, watcher toggle, rescan, cache management.
+- [x] Shortcut reference and remapping.
 - [ ] Accessibility: keyboard, focus, contrast, labels, reduced-motion.
 - [ ] Offline launch and reading; no accounts or telemetry.
 - [x] Actual Windows desktop build/package verification.
@@ -75,6 +75,9 @@ Checked items have evidence below. Combined items remain open when a component s
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Phase 4 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51414980634) | Passed | Both packaged suites, ZIP and updater checks passed. Published unsigned v0.5.0. The v0.3.2 updater installed the public build in place and left no staging files. |
+| Phase 4 Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 23 core and 5 updater tests. Both packaged suites passed, including EPUB position after reflow and reopen, restricted resources, real archives, per-book crop and rotation, shortcuts, cache clearing and folder removal. |
+| Phase 4 supplemental | Packaged Linux app with offline Chromium context and reload, separate archive size checks | Passed | Light, dark and emulated system theme, accent, reader background, sensitivity setting and resume off. Rejected a 32 MiB + 1 byte image and 2 MiB + 1 byte XHTML chapter. Disconnected Windows startup and manual accessibility checks remain open. |
 | Linux x64 / setup | npm run check and npm run build | Passed | Strict TS, ESLint, Prettier, Vite, PDF assets and native process build. See README for stack and licensing. |
 | Core | npm test | 8 passed | Generated deflated CBZ, stored RAR4 and RAR5 with PNG pages, natural order, corrupt and unsafe cases, multiple roots, Unicode hierarchy, missing root, SQLite reopening, keys and synthetic gesture bursts. |
 | Desktop | xvfb-run -a npm run smoke | Passed | Real Electron with picker result supplied by Playwright. Four readable books including multipage PDF. Pixel order, navigation, reopen and unchanged original bytes. |
