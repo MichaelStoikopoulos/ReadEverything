@@ -1,3 +1,4 @@
+import { testUpgrade } from "./windows-test.mjs";
 import {
   cp,
   mkdir,
@@ -10,6 +11,7 @@ import electronPath from "electron";
 import { dirname, join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { path7z } from "7zip-bin-full";
+import { record } from "./install.mjs";
 import { download } from "./update.mjs";
 
 const win = process.platform === "win32";
@@ -66,6 +68,7 @@ for (const name of [
 }
 if (win) {
   await cp("packaging/Update Folio.cmd", join(folder, "Update Folio.cmd"));
+  await cp("packaging/install.mjs", join(app, "install.mjs"));
   await cp("packaging/update.mjs", join(app, "update.mjs"));
   await cp(
     "node_modules/7zip-bin-full/win/x64/License.txt",
@@ -88,6 +91,7 @@ execFileSync(process.execPath, ["dist/tests/smoke.js"], {
   env: { ...process.env, FOLIO_EXE: join(folder, exe) },
 });
 if (win) {
+  await record(folder);
   const archive = join(out, "Folio-Windows-x64.zip");
   await writeFile(archive + ".version", version);
   execFileSync(path7z, ["a", "-tzip", "-mx3", folder + ".zip", "."], {
@@ -96,4 +100,5 @@ if (win) {
   });
   await rename(folder + ".zip", archive);
   execFileSync(path7z, ["t", archive], { stdio: "inherit" });
+  await testUpgrade(folder, archive, version);
 }
