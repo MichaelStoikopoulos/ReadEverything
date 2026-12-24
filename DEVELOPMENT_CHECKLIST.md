@@ -94,9 +94,17 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Jump to a saved page from a progress marker or the bookmark count.
 - [x] Remove one bookmark without losing another and return to an EPUB passage after reflow.
 
+## Phase 6.2 — Reading lists and startup
+- [x] Open the Windows app visible and maximized with fullscreen off.
+- [x] Create and rename local lists, reorder books and retain the sequence across reload.
+- [x] Follow list order across folders, stop at the end and preserve normal folder navigation outside the list.
+- [x] Remove list entries and delete lists without modifying books.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Reading lists Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51572952950) | Passed | Maximized startup, 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.8.0. |
+| Reading lists Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 31 tests and all three desktop suites including cross-folder CBZ continuation, reload and original byte comparison. Xvfb does not verify Windows window state. |
 | Bookmark controls Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51569086614) | Passed | 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.7.1. |
 | Bookmark controls Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 31 tests and all three desktop suites. Checked CBZ markers, list selection, removal and EPUB position after text resizing and switching to continuous mode. |
 | Advanced reading Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51567717878) | Passed | 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.7.0. |
