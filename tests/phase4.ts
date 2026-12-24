@@ -57,6 +57,7 @@ try {
   await page.locator(".tile").click();
   for (const name of ["Archive", "Seven", "Bundle", "Panels"]) {
     console.log("Reading", name);
+    await title(name).scrollIntoViewIfNeeded();
     await title(name).locator("canvas").waitFor();
     await title(name).click();
     for (let i = 0; i < 3; i++) {
@@ -74,6 +75,7 @@ try {
     .waitFor();
   await key("Escape");
   console.log("Testing EPUB pagination");
+  await title("Morning").scrollIntoViewIfNeeded();
   await title("Morning").locator("canvas").waitFor();
   await title("Morning").click();
   await page.getByText("Morning light", { exact: true }).waitFor();
