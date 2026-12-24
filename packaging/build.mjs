@@ -93,7 +93,7 @@ if (win) {
 }
 const { version } = JSON.parse(await readFile("package.json", "utf8"));
 console.log("Testing packaged Folio", version);
-for (const suite of ["smoke", "phase4"])
+for (const suite of ["smoke", "phase4", "advanced"])
   execFileSync(process.execPath, ["dist/tests/" + suite + ".js"], {
     stdio: "inherit",
     env: { ...process.env, FOLIO_EXE: join(folder, exe) },

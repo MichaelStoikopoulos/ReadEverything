@@ -1,8 +1,11 @@
+import { profiles, type Profile } from "./profiles.js";
 import { useEffect, useRef, useState } from "react";
 import type { Pages } from "./document.js";
 import { defaults, type Settings } from "./layout.js";
 
 export function Options({
+  profile,
+  selectProfile,
   s,
   change,
   custom,
@@ -11,6 +14,8 @@ export function Options({
   jump,
 }: {
   s: Settings;
+  profile: Profile;
+  selectProfile: (value: Profile) => void;
   custom: boolean;
   scope: (value: boolean) => void;
   marks: number[];
@@ -19,6 +24,27 @@ export function Options({
 }) {
   return (
     <section className="options" aria-label="Reading settings">
+      <label>
+        Reading profile
+        <select
+          aria-label="Reading profile"
+          disabled={custom}
+          value={profile}
+          onChange={(e) => selectProfile(e.target.value as Profile)}
+        >
+          {profiles.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+      </label>
+      <small className="profile-info">
+        {custom
+          ? "Turn off Only this book to switch profiles."
+          : "Shared settings. Profile choice is saved for comics or PDFs in this folder."}
+      </small>
+      <small className="profile-info">
+        Hold the right mouse button over the page to magnify.
+      </small>
       <label>
         Layout
         <select
@@ -167,7 +193,9 @@ export function Options({
           </select>
         </label>
       )}
-      <button onClick={() => change(defaults)}>Reset reading settings</button>
+      <button onClick={() => change({ ...defaults, rtl: profile === "Manga" })}>
+        Reset reading settings
+      </button>
     </section>
   );
 }

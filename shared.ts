@@ -20,6 +20,7 @@ export type Book = Reading & {
   version: string;
 };
 export type Folder = {
+  individual?: boolean;
   id: string;
   name: string;
   children: (Book | Folder)[];

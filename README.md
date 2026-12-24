@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.6.2 expands automatic display titles for dot-separated manga and comic filenames.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.7.0 adds a magnifier, thumbnail overview, reading profiles and next-volume navigation for comics and PDFs.
 
 Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
@@ -81,14 +81,24 @@ Click a book to open it. Click the page to show or hide controls. Enter reveals 
 | Action | Input |
 | --- | --- |
 | Next / previous | Wheel down / up, Right / Left, Space / Shift+Space |
+| Magnify | Hold the right mouse button over the page and move the pointer. Release to return to the same view. |
+| Page overview | Click the grid icon on the reader toolbar. Choose a thumbnail or press Escape to cancel. |
 | Jump | Home, End or the page slider |
 | Preview / jump | Hover or drag the page slider. Release to jump |
 | Fullscreen | F11 or the expand button |
 | Return to the same shelf | Back arrow, or Escape after exiting fullscreen and closing settings |
 
+The circular lens magnifies the currently rendered image 2.5×. Resolution depends on the source and page render. Overview renders 12 previews per batch from local pages. Use the arrows to browse, or the range slider for books longer than 24 pages. Switching batches leaves your reading position unchanged. Previews respect rotation, crop and manga direction. Solid RAR files can be slower to preview.
+
+### Finishing a volume
+
+Turn forward once more after reaching the final page or spread. Choose **Next volume**, **Read again** or **Return to library**. Close the dialog to stay on the last page. For hands-free continuation after that final turn, enable **Settings → Reading → Auto-open next volume**. This is off by default. Opening the next book respects your resume setting and keeps fullscreen active.
+
+Folio uses the next file in natural filename order within the same folder, regardless of search or shelf ordering. It continues between comic archives or between PDFs. It stops at a different format category, an EPUB, the end of the folder or an individually dropped book. Folio does not infer series boundaries inside a mixed folder. Automatic continuation works best with one series per folder.
+
 ### Reader settings
 
-Click the page or press Enter on the canvas to reveal the controls. Open the sliders icon for **Reading settings**. Settings apply to all books and persist locally. Choose **Reset reading settings** to restore single page, whole-page fit and left-to-right reading. Controls and cursor hide after 3.5 seconds of inactivity unless a menu, focus or interaction keeps them visible.
+Click the page or press Enter on the canvas to reveal the controls. Open the sliders icon for **Reading settings**. **Reading profile** lets you choose Default, Comics, Manga or PDF. Default retains your existing shared settings. Each named profile stores its own layout, fit, direction, page-turn animation and calibration. Manga starts right-to-left. Folio remembers the selected profile separately for comics and PDFs in a folder, or per title for individually dropped files. Changes affect all books using that profile. **Only this book** takes precedence. Turn it off to switch profiles. **Reset reading settings** restores single page, whole-page fit and the profile’s initial direction. Controls and cursor hide after 3.5 seconds of inactivity unless a menu, focus or interaction keeps them visible.
 
 - **Double** pairs pages 1–2, 3–4 and so on. **Separate cover** starts with page 1 alone. **Automatic** uses the separate-cover layout when the window is at least 1.25 times as wide as it is tall and single pages otherwise. If either page is landscape or unreadable, its pair splits into individual turns. Switching layouts keeps the selected page, including the second page of a pair.
 - **Manga mode** reverses page placement, horizontal arrows and slide direction. Wheel down and Space still advance. The page slider follows numerical order. Progress tracks the selected page within a spread.
@@ -141,7 +151,7 @@ npm run smoke
 npm run fixtures
 ```
 
-The check runs strict type checking, ESLint and Prettier. Core tests cover real archive bytes, natural order, library scope, restart persistence and input logic. The build produces `dist/`. The Playwright smoke test rebuilds, launches Electron with an isolated profile, substitutes only the OS picker result, and checks real files, covers, page colors, navigation, reopening, overlays, reduced motion, corrupt input and unchanged originals. It also checks watcher updates, bookmark navigation, search and filtering, drag-and-drop, and scrolling a collection of 1,000 generated three-page CBZ files. A second desktop suite checks extended archives, EPUB resource isolation and navigation, settings, per-book rotation and cropping, shortcut assignment and source removal. On headless Linux use `xvfb-run -a npm run smoke`. Playwright's Linux launch disables Chromium sandboxing for this generated-fixture test. Normal startup retains sandboxing. The cloud machine lacked a configured sandbox helper, so a normal interactive launch remains unverified.
+The check runs strict type checking, ESLint and Prettier. Core tests cover real archive bytes, natural order, library scope, restart persistence and input logic. The build produces `dist/`. The Playwright smoke test rebuilds, launches Electron with an isolated profile, substitutes only the OS picker result, and checks real files, covers, page colors, navigation, reopening, overlays, reduced motion, corrupt input and unchanged originals. It also checks watcher updates, bookmark navigation, search and filtering, drag-and-drop, and scrolling a collection of 1,000 generated three-page CBZ files. A second desktop suite checks extended archives, EPUB resource isolation and navigation, settings, per-book rotation and cropping, shortcut assignment and source removal. The advanced suite exercises lens pixels, thumbnail navigation, keyboard focus, profile isolation, fullscreen continuation, rereading and PDF previews. On headless Linux use `xvfb-run -a npm run smoke`. Playwright's Linux launch disables Chromium sandboxing for this generated-fixture test. Normal startup retains sandboxing. The cloud machine lacked a configured sandbox helper, so a normal interactive launch remains unverified.
 
 ### Packaging
 

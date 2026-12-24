@@ -185,6 +185,7 @@ export class Library {
     const loose: Folder = {
       id: id("loose"),
       name: "Individual books",
+      individual: true,
       count: 0,
       children: [],
     };

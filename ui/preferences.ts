@@ -4,6 +4,7 @@ export const standard = {
   brightness: 0,
   sensitivity: 100,
   resume: true,
+  autoNext: false,
   hide: true,
   next: "",
   previous: "",

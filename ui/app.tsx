@@ -16,7 +16,7 @@ import {
   Ellipsis,
   Bookmark,
 } from "lucide-react";
-import { collect, listing, fraction, type Item } from "./shelf.js";
+import { neighbors, collect, listing, fraction, type Item } from "./shelf.js";
 import { Grid } from "./grid.js";
 import type { Reading, Change, Book, Folder as Collection } from "../shared.js";
 import { Home, Sidebar, Cover, samples, shortcuts, progress } from "./home.js";
@@ -382,6 +382,8 @@ function App() {
     );
     grid.current?.scrollTo(0, 0);
   }
+  const context =
+    book && book.format !== "epub" ? neighbors(roots, book) : undefined;
   const ActiveReader = book?.format === "epub" ? Ebook : Reader;
   const choose = (
     <button className="choose" disabled={busy} onClick={() => scan("add")}>
@@ -762,22 +764,37 @@ function App() {
         />
       )}
       {book && (
-        <ActiveReader
-          book={book}
-          update={edit}
-          exit={(index) => {
-            reading.current = false;
-            // The final SQLite reply can arrive after the next click.
-            const data = latest.current.get(book.id) ?? book;
-            if (index >= 0) refreshItem(book.id, { ...data, position: index });
-            else if (latest.current.has(book.id)) refreshItem(book.id, data);
-            setBook(undefined);
-            if (pending.current) {
-              pending.current = false;
-              void scan("auto");
-            }
-          }}
-        />
+        <div className="reader-host">
+          <ActiveReader
+            key={book.id}
+            folderId={context?.folderId}
+            nextBook={context?.next}
+            advance={(next: Book) => open(next)}
+            book={book}
+            update={edit}
+            exit={(index) => {
+              reading.current = false;
+              // The final SQLite reply can arrive after the next click.
+              const data = latest.current.get(book.id) ?? book;
+              if (index >= 0)
+                latest.current.set(book.id, { ...data, position: index });
+              // Older volumes can receive their last save reply while the next one is open.
+              setRoots((previous) => {
+                const all = collect(previous);
+                for (const [id, value] of latest.current) {
+                  const item = all.get(id);
+                  if (item) Object.assign(item, value);
+                }
+                return [...previous];
+              });
+              setBook(undefined);
+              if (pending.current) {
+                pending.current = false;
+                void scan("auto");
+              }
+            }}
+          />
+        </div>
       )}
     </>
   );

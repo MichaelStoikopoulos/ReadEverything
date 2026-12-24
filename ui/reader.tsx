@@ -1,7 +1,10 @@
+import { profileSettings, selectedProfile, settingsKey } from "./profiles.js";
+import { Magnifier, Overview, ReaderDialog } from "./inspect.js";
 import { bookTitle } from "./title.js";
 import { loadPrefs, hotkey } from "./preferences.js";
 import { useEffect, useRef, useState } from "react";
 import {
+  Grid2X2,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
@@ -22,10 +25,16 @@ import { Options, Progress } from "./controls.js";
 
 export function Reader({
   book,
+  folderId,
+  nextBook,
+  advance,
   exit,
   update,
 }: {
   book: Book;
+  folderId?: string;
+  nextBook?: Book;
+  advance: (next: Book) => void;
   update: (id: string, change: Change) => Promise<Reading>;
   exit: (index: number) => void;
 }) {
@@ -45,6 +54,8 @@ export function Reader({
   const [pages, setPages] = useState<Pages>();
   const [current, show] = useState(-1),
     [group, setGroup] = useState<number[]>([]);
+  const [finished, finish] = useState(false);
+  const [overview, browse] = useState(false);
   const [controls, toggle] = useState(false),
     [menu, options] = useState(false),
     [full, fullscreen] = useState(false);
@@ -53,7 +64,17 @@ export function Reader({
   const own = "reader." + book.id;
   const [prefs] = useState(() => loadPrefs());
   const [custom, scope] = useState(() => !!localStorage.getItem(own));
-  const [s, change] = useState(() => preferences(custom ? own : "reader.v1"));
+  const profileKey =
+    "profile.choice." +
+    (folderId ?? book.id) +
+    (book.format === "pdf" ? ".pdf" : ".comic");
+  const [profile, setProfile] = useState(() => selectedProfile(profileKey));
+  const [s, change] = useState(() =>
+    custom ? preferences(own) : profileSettings(profile),
+  );
+  useEffect(() => {
+    if (!overview && !finished) frame.current?.focus();
+  }, [overview, finished]);
   const wheel = useRef(gesture());
   const drag = useRef<{
     x: number;
@@ -65,7 +86,6 @@ export function Reader({
   const count = pages?.count ?? 0;
   useEffect(() => {
     let alive = true;
-    frame.current?.focus();
     openBook(book)
       .then((doc) => {
         if (!alive) {
@@ -99,12 +119,15 @@ export function Reader({
   }, [book]);
   useEffect(() => {
     try {
-      localStorage.setItem(custom ? own : "reader.v1", JSON.stringify(s));
+      localStorage.setItem(
+        custom ? own : settingsKey(profile),
+        JSON.stringify(s),
+      );
     } catch {
       warn("Settings not saved");
     }
     player.current?.configure(s);
-  }, [s, pages, custom, own]);
+  }, [s, pages, custom, own, profile]);
   useEffect(() => {
     if (pages) player.current?.seek(Math.min(book.position, pages.count - 1));
   }, [pages, book]);
@@ -118,6 +141,8 @@ export function Reader({
       if (!prefs.hide) return;
       timer = setTimeout(() => {
         if (
+          overview ||
+          finished ||
           menu ||
           error ||
           drag.current ||
@@ -131,6 +156,7 @@ export function Reader({
     function sync() {
       fullscreen(!!document.fullscreenElement);
     }
+    sync();
     wake();
     document.addEventListener("fullscreenchange", sync);
     for (const name of ["pointermove", "pointerdown", "pointerup", "keydown"])
@@ -141,23 +167,34 @@ export function Reader({
       for (const name of ["pointermove", "pointerdown", "pointerup", "keydown"])
         window.removeEventListener(name, wake);
     };
-  }, [menu, error]);
+  }, [menu, error, overview, finished]);
   function expand() {
     const request = document.fullscreenElement
       ? document.exitFullscreen()
-      : frame.current!.requestFullscreen();
+      : frame.current!.parentElement!.requestFullscreen();
     void request.catch(() => warn("Fullscreen unavailable"));
   }
   function leave() {
     if (document.fullscreenElement) void document.exitFullscreen();
     exit(player.current?.position() ?? current);
   }
+  const last = count > 0 && group.at(-1) === count - 1 && !error;
   function turn(d: number) {
+    if (d > 0 && last && player.current?.position() === current) {
+      if (current !== count - 1) player.current.seek(count - 1);
+      if (nextBook && prefs.autoNext) advance(nextBook);
+      else {
+        options(false);
+        finish(true);
+      }
+      return;
+    }
     player.current?.turn(d);
   }
   const direction = s.rtl ? -1 : 1;
   useEffect(() => {
     function handle(e: KeyboardEvent) {
+      if (overview || finished) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const key = hotkey(e.key, prefs);
       if (e.key === "Escape") {
@@ -182,6 +219,16 @@ export function Reader({
         return;
       }
       if (e.target !== frame.current && e.target !== document.body) return;
+      if (
+        last &&
+        e.repeat &&
+        (key === "Next" ||
+          (key === " " && !e.shiftKey) ||
+          key === (s.rtl ? "ArrowLeft" : "ArrowRight"))
+      ) {
+        e.preventDefault();
+        return;
+      }
       switch (key) {
         case "Library":
           leave();
@@ -229,6 +276,7 @@ export function Reader({
       <div
         className="surface"
         ref={surface}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
           const sheet = e.currentTarget.lastElementChild;
           if (e.button !== 0 || !sheet) return;
@@ -261,7 +309,8 @@ export function Reader({
           else toggle(!controls);
         }}
         onWheel={(e) => {
-          if (e.ctrlKey) return;
+          if (e.ctrlKey || e.currentTarget.classList.contains("magnifying"))
+            return;
           const sheet = e.currentTarget.lastElementChild;
           const factor = e.deltaMode ? 40 : 1;
           if (
@@ -288,6 +337,42 @@ export function Reader({
           }
         }}
       />
+      <Magnifier surface={surface} />
+      {overview && pages && (
+        <Overview
+          pages={pages}
+          settings={s}
+          current={current}
+          close={() => browse(false)}
+          jump={(i) => {
+            browse(false);
+            toggle(false);
+            player.current?.seek(i);
+          }}
+        />
+      )}
+      {finished && (
+        <ReaderDialog title="End of book" close={() => finish(false)}>
+          <div className="ending">
+            <p>{bookTitle(book).label}</p>
+            {nextBook && (
+              <button className="choose" onClick={() => advance(nextBook)}>
+                Next volume · {bookTitle(nextBook).label}
+              </button>
+            )}
+            <button
+              onClick={() => {
+                finish(false);
+                toggle(false);
+                player.current?.seek(0);
+              }}
+            >
+              Read again
+            </button>
+            <button onClick={leave}>Return to library</button>
+          </div>
+        </ReaderDialog>
+      )}
       {error ? (
         <p role="alert">{error}</p>
       ) : current < 0 ? (
@@ -322,6 +407,17 @@ export function Reader({
             <Bookmark
               fill={reading.marks.includes(current) ? "currentColor" : "none"}
             />
+          </button>
+          <button
+            title="Page overview"
+            aria-label="Page overview"
+            disabled={!pages}
+            onClick={() => {
+              options(false);
+              browse(true);
+            }}
+          >
+            <Grid2X2 />
           </button>
           <button
             title="Double page"
@@ -362,6 +458,12 @@ export function Reader({
         </header>
         {menu && (
           <Options
+            profile={profile}
+            selectProfile={(value) => {
+              localStorage.setItem(profileKey, value);
+              setProfile(value);
+              change(profileSettings(value));
+            }}
             s={s}
             change={change}
             custom={custom}
@@ -369,7 +471,7 @@ export function Reader({
               scope(value);
               if (!value) {
                 localStorage.removeItem(own);
-                change(preferences());
+                change(profileSettings(profile));
               }
             }}
             marks={reading.marks}
@@ -406,8 +508,7 @@ export function Reader({
             <small>{Math.round(((current + 1) * 100) / count)}%</small>
             <button
               aria-label="Next page"
-              title="Next page"
-              disabled={!error && group.at(-1) === count - 1}
+              title={last ? "Finish book" : "Next page"}
               onClick={() => turn(1)}
             >
               <Next />

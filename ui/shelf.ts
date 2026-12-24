@@ -70,3 +70,27 @@ export function listing(
       compare(a.name, b.name),
   );
 }
+
+// Always use the scanned folder's natural file order, even from search or Home.
+export function neighbors(
+  roots: Folder[],
+  book: Book,
+): { folderId: string; next?: Book } | undefined {
+  for (const root of roots) {
+    if (root.individual) continue;
+    for (const [index, item] of root.children.entries()) {
+      if ("children" in item) {
+        const found = neighbors([item], book);
+        if (found) return found;
+      } else if (item.id === book.id) {
+        const next = root.children[index + 1];
+        const related =
+          next &&
+          !("children" in next) &&
+          next.format !== "epub" &&
+          (next.format === "pdf") === (book.format === "pdf");
+        return { folderId: root.id, next: related ? next : undefined };
+      }
+    }
+  }
+}

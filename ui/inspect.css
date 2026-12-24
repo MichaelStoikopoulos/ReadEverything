@@ -1,0 +1,111 @@
+.lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 208px;
+  height: 208px;
+  pointer-events: none;
+  z-index: 4;
+  border-radius: 50%;
+  border: 2px solid #fff9;
+  box-shadow: 0 6px 32px #000b;
+}
+.surface.magnifying {
+  cursor: none;
+}
+.reader-dialog {
+  background: #181a1e;
+  color: #f5f5f6;
+  width: min(92vw, 880px);
+  border: 1px solid #373b41;
+  border-radius: 14px;
+  box-shadow: 0 16px 70px #0008;
+  padding: 18px 22px;
+  font-family: "Manrope Variable", sans-serif;
+  max-height: 92vh;
+}
+.reader-dialog::backdrop {
+  background: #000b;
+}
+.dialog-heading,
+.batch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dialog-heading h2 {
+  font-size: 20px;
+}
+.batch {
+  justify-content: center;
+  gap: 14px;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+.batch svg {
+  width: 18px;
+  height: 18px;
+}
+.overview {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  max-height: calc(90vh - 128px);
+  overflow: auto;
+  padding: 6px;
+}
+.overview button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px;
+  font-size: 12px;
+}
+.overview button[aria-current] {
+  background: #313e4e;
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.overview span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.72;
+  width: 100%;
+  background: #090a0d;
+  color: #bbb;
+  overflow: hidden;
+}
+.overview canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+  min-width: 0;
+}
+@media (max-width: 740px) {
+  .overview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.reader-host {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+.reader-dialog:has(.ending) {
+  width: min(440px, 90vw);
+}
+.ending {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ending p {
+  margin: 0 0 12px;
+}
+.options .profile-info {
+  display: block;
+  white-space: normal;
+  line-height: 1.5;
+  margin: 2px 0 8px;
+}

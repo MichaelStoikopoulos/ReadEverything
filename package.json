@@ -1,7 +1,7 @@
 {
   "name": "folio",
   "private": true,
-  "version": "0.6.2",
+  "version": "0.7.0",
   "main": "dist/native/main.js",
   "type": "module",
   "dependencies": {
@@ -36,7 +36,7 @@
     "start": "npm run build && electron .",
     "check": "tsc --noEmit && eslint . && prettier --check native ui tests shared.ts",
     "test": "node --test packaging/update.test.mjs && tsx --test tests/core.test.ts",
-    "smoke": "npm run build && tsc && node dist/tests/smoke.js && node dist/tests/phase4.js",
+    "smoke": "npm run build && tsc && node dist/tests/smoke.js && node dist/tests/phase4.js && node dist/tests/advanced.js",
     "fixtures": "tsx tests/generate.ts",
     "package": "npm run build && tsc && node packaging/build.mjs"
   }

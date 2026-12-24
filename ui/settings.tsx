@@ -219,6 +219,13 @@ export function SettingsPanel({
             {toggle("Resume last position", p.resume, (resume) =>
               patch({ resume }),
             )}
+            {toggle("Auto-open next volume", p.autoNext, (autoNext) =>
+              patch({ autoNext }),
+            )}
+            <p>
+              Turn past the final page to open the next comic or PDF in the same
+              folder. Disable this to choose at the end of each book.
+            </p>
             {toggle("Hide controls when idle", p.hide, (hide) =>
               patch({ hide }),
             )}

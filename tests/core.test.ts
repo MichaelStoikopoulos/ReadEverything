@@ -314,7 +314,7 @@ test("nested native events coalesce and a dropped file grants no sibling access"
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { realpath } from "node:fs/promises";
-import { listing } from "../ui/shelf.js";
+import { listing, neighbors, collect } from "../ui/shelf.js";
 test("v0.3 library migrates positions, filters and preserves bookmarks across reopen", async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), "migration-")));
   const database = join(folder, "old.sqlite");
@@ -464,4 +464,38 @@ test("numbered releases use common conventions across series, formats and langua
       "My own title",
     );
   }
+});
+
+test("continuation follows sibling order and stops at folder, format and loose book boundaries", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "folio-next-"));
+  const nested = join(folder, "series");
+  await mkdir(nested);
+  for (const name of ["1.cbz", "2.cbr", "10.cbz", "11.pdf"])
+    await writeFile(
+      join(nested, name),
+      files[
+        name.endsWith(".pdf")
+          ? "Print.pdf"
+          : name.endsWith(".cbr")
+            ? "Book 1.cbr"
+            : "Book 10.CbZ"
+      ],
+    );
+  await writeFile(join(folder, "12.cbz"), files["Book 10.CbZ"]);
+  const lib = new Library(":memory:");
+  const roots = await lib.scan([folder]);
+  const [first, second, third, pdf, last] = Array.from(collect(roots).values());
+  assert.equal(neighbors(roots, first)?.next?.id, second.id);
+  assert.equal(neighbors(roots, second)?.next?.name, "10");
+  assert.equal(neighbors(roots, third)?.next, undefined);
+  assert.equal(neighbors(roots, pdf)?.next, undefined);
+  assert.equal(neighbors(roots, last)?.next, undefined);
+  lib.close();
+  const loose = new Library(":memory:");
+  const separate = await loose.scan([
+    join(nested, "1.cbz"),
+    join(nested, "2.cbr"),
+  ]);
+  assert.equal(neighbors(separate, first), undefined);
+  loose.close();
 });
