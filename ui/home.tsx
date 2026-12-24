@@ -10,6 +10,7 @@ import {
   House,
   ImageOff,
   LibraryBig,
+  ListOrdered,
   PanelLeft,
   BookOpen,
 } from "lucide-react";
@@ -75,6 +76,7 @@ const destinations = [
   ["Library", LibraryBig],
   ["Favorites", Heart],
   ["History", History],
+  ["Reading lists", ListOrdered],
 ] as const;
 export type Destination = (typeof destinations)[number][0];
 export function Sidebar({

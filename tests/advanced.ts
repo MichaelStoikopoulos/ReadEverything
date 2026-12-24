@@ -1,13 +1,15 @@
 import { _electron } from "playwright";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { mkdtemp, writeFile, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { zipSync } from "fflate";
 import { png, images } from "./books.js";
 import { PDFDocument } from "pdf-lib";
 
 const folder = await mkdtemp(join(tmpdir(), "folio-volumes-"));
+await mkdir(join(folder, "Tie-ins"));
+await writeFile(join(folder, "Tie-ins", "Crossover.cbz"), zipSync(images));
 const original = zipSync(
   Object.fromEntries(
     Array.from({ length: 27 }, (_, n) => [
@@ -176,6 +178,56 @@ try {
   await key("Escape");
   await key("Escape");
   console.log("Profiles, PDF thumbnails and end-of-book checks passed");
+  console.log("Checking reading lists");
+  async function add(name: string) {
+    await page.getByRole("searchbox").fill(name);
+    await button("Actions for " + name).click();
+    await button("Add to reading list").click();
+  }
+  await add("Volume 1");
+  await page.getByLabel("List name").fill("Event");
+  await button("Create and add").click();
+  await add("Crossover");
+  await button("Event").click();
+  await button("Reading lists").click();
+  await button("Move up Crossover").click();
+  await button("Rename list").click();
+  await page.getByLabel("List name").fill("Event order");
+  await button("Save").click();
+  await page.reload();
+  await button("Reading lists").click();
+  await page
+    .getByRole("option", { name: "Event order (2)" })
+    .waitFor({ state: "attached" });
+  const entries = page.locator(".list-open");
+  assert.match(await entries.first().innerText(), /Crossover/);
+  await entries.first().click();
+  await at(0);
+  await key("End");
+  await at(2);
+  await key("ArrowRight");
+  await page.getByRole("dialog", { name: "Volume 1", exact: true }).waitFor();
+  await page.locator(".sheet canvas").first().waitFor();
+  await key("End");
+  await at(26);
+  await key("ArrowLeft");
+  await button("Return to library").click();
+  await button("Remove from list Crossover").click();
+  assert.equal(await entries.count(), 1);
+  await button("Delete list").click();
+  await button("Confirm deletion").click();
+  await page.getByText("Choose your reading order").waitFor();
+  await button("Library").click();
+  await page.getByRole("searchbox").fill("Volume 1");
+  await open("Volume 1");
+  await key("End");
+  await at(26);
+  await key("ArrowLeft");
+  await page.getByRole("dialog", { name: "Volume 2", exact: true }).waitFor();
+  await key("Escape");
+  console.log(
+    "List persistence, cross-folder continuation and folder fallback passed",
+  );
   assert.deepEqual(
     await readFile(join(folder, "Volume 1.cbz")),
     Buffer.from(original),

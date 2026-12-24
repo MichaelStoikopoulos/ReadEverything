@@ -1,0 +1,124 @@
+.lists {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 28px max(var(--pad), (100% - 1180px)/2);
+}
+.list-tools,
+.lists li,
+.list-dialog form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.list-tools {
+  margin-bottom: 20px;
+}
+.list-tools h1 {
+  margin: 0 auto 0 0;
+  font-size: clamp(28px, 3vw, 42px);
+}
+.list-tools select,
+.list-dialog input {
+  flex: 1;
+  min-width: 0;
+  max-width: 440px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  padding: 10px;
+  color: var(--ink);
+  background: var(--panel, #191b1e);
+}
+.lists ol {
+  padding: 0;
+}
+.lists li {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 103px;
+}
+.lists li > small {
+  width: 3ch;
+  text-align: center;
+}
+.list-open {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 16px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.list-open .slot {
+  width: 48px;
+  flex: none;
+  margin: 0;
+}
+.list-open small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.lists small,
+.list-empty,
+.list-dialog p {
+  color: var(--muted);
+}
+.list-empty {
+  text-align: center;
+  line-height: 1.75;
+  margin: 10vh auto;
+}
+.list-empty h2 {
+  font-size: 28px;
+  color: var(--ink);
+  margin: 8px;
+}
+.list-dialog {
+  background: var(--surface, #111214);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  width: min(460px, 94vw);
+  max-height: 90vh;
+  overflow-wrap: anywhere;
+  font-family: "Manrope Variable", sans-serif;
+}
+.list-dialog::backdrop {
+  background: #0009;
+}
+.list-dialog h2 {
+  margin: 0 36px 16px 0;
+}
+.list-dialog .dismiss {
+  float: right;
+}
+.list-choices {
+  max-height: 40vh;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.list-choices button {
+  width: 100%;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.list-choices svg {
+  flex: none;
+}
+@media (max-height: 460px) {
+  .workspace aside {
+    overflow-y: auto;
+  }
+  .workspace aside .brand {
+    height: 44px;
+    margin: 0;
+  }
+  .workspace aside .pins {
+    flex-shrink: 0;
+  }
+}

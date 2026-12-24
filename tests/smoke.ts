@@ -48,6 +48,15 @@ try {
       document.querySelector<HTMLImageElement>(".welcome img")?.naturalWidth ===
       256,
   );
+  if (process.platform === "win32") {
+    const state = await app.evaluate(async ({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      if (!win.isVisible())
+        await new Promise<void>((resolve) => win.once("show", () => resolve()));
+      return [win.isVisible(), win.isMaximized(), win.isFullScreen()];
+    });
+    assert.deepEqual(state, [true, true, false]);
+  }
   // Let the compositor present the first frame before capture on Xvfb.
   await page.evaluate(
     () =>

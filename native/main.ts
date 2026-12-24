@@ -65,6 +65,7 @@ void app.whenReady().then(async () => {
   });
   const win = new BrowserWindow({
     icon: join(dist, "assets/folio.png"),
+    show: false,
     width: 1152,
     height: 800,
     minWidth: 480,
@@ -95,6 +96,11 @@ void app.whenReady().then(async () => {
       contents.getURL() === readerUrl,
   );
   win.removeMenu();
+  // Keep the normal bounds for Restore Down, but never flash a small window.
+  win.once("ready-to-show", () => {
+    win.maximize();
+    win.show();
+  });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   for (const action of [

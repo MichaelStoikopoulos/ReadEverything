@@ -1,3 +1,4 @@
+import { Lists, ListDialog, useLists } from "./lists.js";
 import { bookTitle } from "./title.js";
 import { SettingsPanel, appearance } from "./settings.js";
 import { loadPrefs } from "./preferences.js";
@@ -195,6 +196,9 @@ function Tile({
 
 appearance(loadPrefs());
 function App() {
+  const lists = useLists();
+  const [showLists, setShowLists] = useState(false);
+  const [queue, setQueue] = useState<string[]>();
   const [home, setHome] = useState(true);
   const [details, inspect] = useState<Book>();
   const [panel, showPanel] = useState(false);
@@ -236,7 +240,8 @@ function App() {
     if (revisions.current.get(id) === revision) refreshItem(id, result);
     return result;
   }
-  function open(item: Book, page?: number) {
+  function open(item: Book, page?: number, sequence?: string[]) {
+    setQueue(sequence);
     inspect(undefined);
     reading.current = true;
     popup(undefined);
@@ -333,6 +338,7 @@ function App() {
     order("Title");
   }
   function navigate(path: Collection[]) {
+    setShowLists(false);
     setHome(false);
     setTrail(path);
     reset();
@@ -384,6 +390,10 @@ function App() {
   }
   const context =
     book && book.format !== "epub" ? neighbors(roots, book) : undefined;
+  const following =
+    queue && book
+      ? collect(roots).get(queue[queue.indexOf(book.id) + 1])
+      : undefined;
   const ActiveReader = book?.format === "epub" ? Ebook : Reader;
   const choose = (
     <button className="choose" disabled={busy} onClick={() => scan("add")}>
@@ -446,224 +456,236 @@ function App() {
               paths={paths}
               navigate={navigate}
               section={
-                onHome
-                  ? "Home"
-                  : (current?.id ??
-                    (filter === "Favorites"
-                      ? "Favorites"
-                      : filter === "Recently read"
-                        ? "History"
-                        : "Library"))
+                showLists
+                  ? "Reading lists"
+                  : onHome
+                    ? "Home"
+                    : (current?.id ??
+                      (filter === "Favorites"
+                        ? "Favorites"
+                        : filter === "Recently read"
+                          ? "History"
+                          : "Library"))
               }
               settings={settingsButton}
               version={pkg.version}
               select={(name) => {
                 navigate([]);
+                if (name === "Reading lists") setShowLists(true);
                 if (name === "Home") setHome(true);
                 if (name === "History") view("Recently read");
                 if (name === "Favorites") view(name);
               }}
             />
-            <div className={onHome ? "pane home" : "pane"}>
-              <header>
-                <label className="find">
-                  <Search size={16} />
-                  <input
-                    ref={field}
-                    type="search"
-                    aria-label="Search books"
-                    placeholder={
-                      current ? "Search this folder" : "Search your library…"
-                    }
-                    value={query}
-                    onChange={(e) => {
-                      search(e.target.value);
-                      grid.current?.scrollTo(0, 0);
-                    }}
-                  />
-                </label>
-                {busy && <small role="status">Scanning…</small>}
-                <button
-                  title="Rescan library"
-                  aria-label="Rescan library"
-                  disabled={busy}
-                  onClick={() => scan()}
-                >
-                  <RefreshCw size={16} />
-                </button>
-                {choose}
-              </header>
-              <div className="shelf" ref={grid}>
-                {onHome ? (
-                  <>
-                    {error && <p role="alert">{error}</p>}
-                    <Home
-                      roots={roots}
-                      paths={paths}
-                      navigate={navigate}
-                      open={open}
-                      background={loadPrefs().backdrop}
-                      render={(item) => (
-                        <Tile
-                          key={item.id}
-                          item={item}
-                          enter={() => open(item)}
-                          show={show}
-                        />
-                      )}
+            {showLists ? (
+              <Lists
+                model={lists}
+                books={collect(roots)}
+                open={(item) => open(item, undefined, lists.current?.ids)}
+              />
+            ) : (
+              <div className={onHome ? "pane home" : "pane"}>
+                <header>
+                  <label className="find">
+                    <Search size={16} />
+                    <input
+                      ref={field}
+                      type="search"
+                      aria-label="Search books"
+                      placeholder={
+                        current ? "Search this folder" : "Search your library…"
+                      }
+                      value={query}
+                      onChange={(e) => {
+                        search(e.target.value);
+                        grid.current?.scrollTo(0, 0);
+                      }}
                     />
-                  </>
-                ) : (
-                  <>
-                    <nav aria-label="Breadcrumbs">
-                      {current && (
-                        <button
-                          aria-label="Back"
-                          onClick={() => navigate(trail.slice(0, -1))}
-                        >
-                          <ArrowLeft size={17} />
-                        </button>
-                      )}
-                      <button
-                        aria-label="Library root"
-                        onClick={() => navigate([])}
-                      >
-                        Library
-                      </button>
-                      {trail.map((f, i) => (
-                        <span key={f.id}>
-                          <ChevronRight size={14} />
-                          <button
-                            onClick={() => navigate(trail.slice(0, i + 1))}
-                          >
-                            {f.name}
-                          </button>
-                        </span>
-                      ))}
-                    </nav>
-                    <div className="tools">
-                      <select
-                        aria-label="Filter books"
-                        value={filter}
-                        onChange={(e) => view(e.target.value)}
-                      >
-                        {[
-                          "All books",
-                          "Unread",
-                          "Reading",
-                          "Completed",
-                          "Favorites",
-                          "Bookmarks",
-                          "Continue reading",
-                          "Recently read",
-                        ].map((v) => (
-                          <option key={v}>{v}</option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Sort books"
-                        value={sort}
-                        onChange={(e) => order(e.target.value)}
-                      >
-                        {[
-                          "Title",
-                          "Date added",
-                          "Recently read",
-                          "Progress",
-                        ].map((v) => (
-                          <option value={v} key={v}>
-                            Sort by {v.toLowerCase()}
-                          </option>
-                        ))}
-                      </select>
-                      {!current && (
-                        <>
-                          <button
-                            aria-pressed={filter === "Continue reading"}
-                            onClick={() =>
-                              view(
-                                filter === "Continue reading"
-                                  ? "All books"
-                                  : "Continue reading",
-                              )
-                            }
-                          >
-                            Continue reading
-                          </button>
-                          <button
-                            aria-pressed={filter === "Recently read"}
-                            onClick={() =>
-                              view(
-                                filter === "Recently read"
-                                  ? "All books"
-                                  : "Recently read",
-                              )
-                            }
-                          >
-                            Recently read
-                          </button>
-                        </>
-                      )}
-                      {filtered && <button onClick={reset}>Clear</button>}
-                    </div>
-                    <div className="heading">
-                      <h2>
-                        {query.trim()
-                          ? "Search results"
-                          : filtered
-                            ? filter
-                            : (current?.name ?? "Collections")}
-                      </h2>
-                      <small>
-                        {count} {count === 1 ? "book" : "books"}
-                      </small>
-                      <div className="space" />
-                      <input
-                        aria-label="Cover size"
-                        title="Cover size"
-                        type="range"
-                        min="112"
-                        max="240"
-                        value={size}
-                        onChange={(e) => {
-                          setSize(+e.target.value);
-                          localStorage.setItem("coverSize", e.target.value);
-                        }}
+                  </label>
+                  {busy && <small role="status">Scanning…</small>}
+                  <button
+                    title="Rescan library"
+                    aria-label="Rescan library"
+                    disabled={busy}
+                    onClick={() => scan()}
+                  >
+                    <RefreshCw size={16} />
+                  </button>
+                  {choose}
+                </header>
+                <div className="shelf" ref={grid}>
+                  {onHome ? (
+                    <>
+                      {error && <p role="alert">{error}</p>}
+                      <Home
+                        roots={roots}
+                        paths={paths}
+                        navigate={navigate}
+                        open={open}
+                        background={loadPrefs().backdrop}
+                        render={(item) => (
+                          <Tile
+                            key={item.id}
+                            item={item}
+                            enter={() => open(item)}
+                            show={show}
+                          />
+                        )}
                       />
-                    </div>
-                    {error && <p role="alert">{error}</p>}
-                    {current?.unavailable ? (
-                      <p>Folder unavailable. Reconnect it and rescan.</p>
-                    ) : !items.length ? (
-                      <p>
-                        {filtered
-                          ? "No matching books. Try clearing the filters."
-                          : "No supported books here. Add a folder or rescan."}
-                      </p>
-                    ) : null}
-                    <Grid
-                      size={size}
-                      items={items}
-                      render={(item) => (
-                        <Tile
-                          key={item.id}
-                          item={item}
-                          show={show}
-                          enter={() =>
-                            "children" in item
-                              ? navigate([...trail, item])
-                              : open(item)
-                          }
+                    </>
+                  ) : (
+                    <>
+                      <nav aria-label="Breadcrumbs">
+                        {current && (
+                          <button
+                            aria-label="Back"
+                            onClick={() => navigate(trail.slice(0, -1))}
+                          >
+                            <ArrowLeft size={17} />
+                          </button>
+                        )}
+                        <button
+                          aria-label="Library root"
+                          onClick={() => navigate([])}
+                        >
+                          Library
+                        </button>
+                        {trail.map((f, i) => (
+                          <span key={f.id}>
+                            <ChevronRight size={14} />
+                            <button
+                              onClick={() => navigate(trail.slice(0, i + 1))}
+                            >
+                              {f.name}
+                            </button>
+                          </span>
+                        ))}
+                      </nav>
+                      <div className="tools">
+                        <select
+                          aria-label="Filter books"
+                          value={filter}
+                          onChange={(e) => view(e.target.value)}
+                        >
+                          {[
+                            "All books",
+                            "Unread",
+                            "Reading",
+                            "Completed",
+                            "Favorites",
+                            "Bookmarks",
+                            "Continue reading",
+                            "Recently read",
+                          ].map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label="Sort books"
+                          value={sort}
+                          onChange={(e) => order(e.target.value)}
+                        >
+                          {[
+                            "Title",
+                            "Date added",
+                            "Recently read",
+                            "Progress",
+                          ].map((v) => (
+                            <option value={v} key={v}>
+                              Sort by {v.toLowerCase()}
+                            </option>
+                          ))}
+                        </select>
+                        {!current && (
+                          <>
+                            <button
+                              aria-pressed={filter === "Continue reading"}
+                              onClick={() =>
+                                view(
+                                  filter === "Continue reading"
+                                    ? "All books"
+                                    : "Continue reading",
+                                )
+                              }
+                            >
+                              Continue reading
+                            </button>
+                            <button
+                              aria-pressed={filter === "Recently read"}
+                              onClick={() =>
+                                view(
+                                  filter === "Recently read"
+                                    ? "All books"
+                                    : "Recently read",
+                                )
+                              }
+                            >
+                              Recently read
+                            </button>
+                          </>
+                        )}
+                        {filtered && <button onClick={reset}>Clear</button>}
+                      </div>
+                      <div className="heading">
+                        <h2>
+                          {query.trim()
+                            ? "Search results"
+                            : filtered
+                              ? filter
+                              : (current?.name ?? "Collections")}
+                        </h2>
+                        <small>
+                          {count} {count === 1 ? "book" : "books"}
+                        </small>
+                        <div className="space" />
+                        <input
+                          aria-label="Cover size"
+                          title="Cover size"
+                          type="range"
+                          min="112"
+                          max="240"
+                          value={size}
+                          onChange={(e) => {
+                            setSize(+e.target.value);
+                            localStorage.setItem("coverSize", e.target.value);
+                          }}
                         />
-                      )}
-                    />
-                  </>
-                )}
+                      </div>
+                      {error && <p role="alert">{error}</p>}
+                      {current?.unavailable ? (
+                        <p>Folder unavailable. Reconnect it and rescan.</p>
+                      ) : !items.length ? (
+                        <p>
+                          {filtered
+                            ? "No matching books. Try clearing the filters."
+                            : "No supported books here. Add a folder or rescan."}
+                        </p>
+                      ) : null}
+                      <Grid
+                        size={size}
+                        items={items}
+                        render={(item) => (
+                          <Tile
+                            key={item.id}
+                            item={item}
+                            show={show}
+                            enter={() =>
+                              "children" in item
+                                ? navigate([...trail, item])
+                                : open(item)
+                            }
+                          />
+                        )}
+                      />
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </main>
+      {lists.task && <ListDialog model={lists} />}
       {details && (
         <dialog
           className="details settings"
@@ -719,6 +741,14 @@ function App() {
             >
               Book details
             </button>
+            <button
+              onClick={() => {
+                lists.edit({ kind: "create", book: menu.item });
+                popup(undefined);
+              }}
+            >
+              Add to reading list
+            </button>
             <button onClick={() => act(menu.item, { kind: "favorite" })}>
               {menu.item.favorite
                 ? "Remove from favorites"
@@ -768,8 +798,8 @@ function App() {
           <ActiveReader
             key={book.id}
             folderId={context?.folderId}
-            nextBook={context?.next}
-            advance={(next: Book) => open(next)}
+            nextBook={queue ? following : context?.next}
+            advance={(next: Book) => open(next, undefined, queue)}
             book={book}
             update={edit}
             exit={(index) => {
@@ -787,6 +817,7 @@ function App() {
                 }
                 return [...previous];
               });
+              setQueue(undefined);
               setBook(undefined);
               if (pending.current) {
                 pending.current = false;

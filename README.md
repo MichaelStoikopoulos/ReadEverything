@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.7.1 adds clickable bookmarks to the reader progress bar.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.8.0 adds ordered reading lists and opens maximized. Use Restore Down for a smaller window or F11 in the reader for fullscreen.
 
 Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
@@ -59,6 +59,12 @@ Choose one or more folders or drop folders into the library. Folio shows the ori
 
 With watching enabled, native filesystem watchers wait for 850 ms of quiet before a background scan. A periodic 90-second scan and the manual refresh button reconcile missed changes. A partial file may show a temporary error until another write triggers a retry. Changes received while reading are applied on return to the shelf. During a scan the worker checks the selected trees again. Only nearby tiles and changed covers need rendering. Large collections (over 80 items) use a window of rows around the viewport.
 
+## Reading lists
+
+Right-click a book or use **… → Add to reading list**. Choose an existing list or enter a name and click **Create and add**. Open **Reading lists** in the sidebar to switch lists, reorder books with the arrows, rename a list or remove entries. Deleting a list keeps your files, progress and bookmarks. Folio stores names and catalog IDs in local app storage. A temporarily missing book keeps its place.
+
+Open a comic or PDF **from the list** to follow its order with **Next volume**, including across folders. Auto-open uses the same order if enabled. Folio stops at a missing entry or the end of the list. EPUBs can be listed and opened, but leaving an EPUB for the next entry requires returning to the list. Opening from Home, search or Library uses normal folder order.
+
 ## Settings
 
 Open the gear in the library. Changes save locally.
@@ -94,7 +100,7 @@ The circular lens magnifies the currently rendered image 2.5×. Resolution depen
 
 Turn forward once more after reaching the final page or spread. Choose **Next volume**, **Read again** or **Return to library**. Close the dialog to stay on the last page. For hands-free continuation after that final turn, enable **Settings → Reading → Auto-open next volume**. This is off by default. Opening the next book respects your resume setting and keeps fullscreen active.
 
-Folio uses the next file in natural filename order within the same folder, regardless of search or shelf ordering. It continues between comic archives or between PDFs. It stops at a different format category, an EPUB, the end of the folder or an individually dropped book. Folio does not infer series boundaries inside a mixed folder. Automatic continuation works best with one series per folder.
+Outside reading lists, Folio uses the next file in natural filename order within the same folder, regardless of search or shelf ordering. It continues between comic archives or between PDFs. It stops at a different format category, an EPUB, the end of the folder or an individually dropped book. Folio does not infer series boundaries inside a mixed folder. Automatic continuation works best with one series per folder.
 
 ### Reader settings
 
