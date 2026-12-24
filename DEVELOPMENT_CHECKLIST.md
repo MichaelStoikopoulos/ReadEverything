@@ -90,9 +90,15 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Offer next volume, reread and return actions after the final turn.
 - [x] Support optional automatic continuation within the folder in natural filename order.
 
+## Reader bookmarks
+- [x] Jump to a saved page from a progress marker or the bookmark count.
+- [x] Remove one bookmark without losing another and return to an EPUB passage after reflow.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Bookmark controls Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51569086614) | Passed | 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.7.1. |
+| Bookmark controls Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 31 tests and all three desktop suites. Checked CBZ markers, list selection, removal and EPUB position after text resizing and switching to continuous mode. |
 | Advanced reading Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51567717878) | Passed | 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.7.0. |
 | Advanced reading Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 31 tests and all three packaged suites including rapid page changes, magnification, overview, profiles and volume transitions. |
 | Numbered releases Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51563804714) | Passed | Both packaged suites, ZIP, update integration and public upgrade from v0.3.2 to v0.6.2. |
