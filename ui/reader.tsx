@@ -180,7 +180,7 @@ export function Reader({
   }
   const last = count > 0 && group.at(-1) === count - 1 && !error;
   function turn(d: number) {
-    if (d > 0 && last && player.current?.position() === current) {
+    if (d > 0 && last && player.current?.settledAt(current)) {
       if (current !== count - 1) player.current.seek(count - 1);
       if (nextBook && prefs.autoNext) advance(nextBook);
       else {

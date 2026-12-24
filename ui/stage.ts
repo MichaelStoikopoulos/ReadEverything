@@ -177,6 +177,9 @@ export function stage(
   window.addEventListener("resize", resize);
   return {
     position: () => current,
+    // A seek can be in flight while the old last page is still on screen.
+    settledAt: (index: number) =>
+      current === index && target === index && !dirty && !pending.length,
     configure(s: Settings) {
       const redraw = (Object.keys(defaults) as (keyof Settings)[]).some(
         (key) =>
