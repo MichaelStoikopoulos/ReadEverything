@@ -104,9 +104,20 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Offer both list and folder destinations when they differ, including from Library search.
 - [x] Pause auto-open for a choice, merge duplicate destinations and stop at unavailable list entries.
 
+## Pre-v1 — Performance, reliability and guided reading
+- [x] Batch file checks in natural order and avoid grid updates within the same visible rows.
+- [x] Bound speculative canvas memory and preload in the direction of travel.
+- [x] Create and reopen a compact local catalog snapshot with progress and bookmarks.
+- [x] Use Manrope for titles and maintain the Continue reading layout across title lengths.
+- [x] Offer opt-in local panel reading with backward navigation, manga order and full-page fallback.
+- [ ] Evaluate split accuracy on a varied personal collection and measure sustained memory use on Windows.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| v0.9.0 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51612270130) | Passed | 33 tests and three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.9.0. |
+| v0.9.0 Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 33 tests and three packaged suites. Verified panel pixels on generated CBZ pages, wheel and keyboard traversal, opt-in on reopen, font and layout checks. |
+| Repeat scan Linux x64 | Seven timed Library.scan() calls after one initial scan of 1,000 three-page generated CBZs on local temporary storage, in-memory SQLite | Measured | Median 102 ms before and 56 ms after batching. Excludes file generation, thumbnails, presentation and watcher delays. |
 | Reading list choices Windows x64 and Linux x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51576243466), npm run check, npm test, xvfb-run -a npm run package | Passed | 31 tests and all three desktop suites including both end-screen choices with auto-open enabled. Verified public Windows upgrade from v0.3.2 to v0.8.1. |
 | Reading lists Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51572952950) | Passed | Maximized startup, 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.8.0. |
 | Reading lists Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 31 tests and all three desktop suites including cross-folder CBZ continuation, reload and original byte comparison. Xvfb does not verify Windows window state. |
