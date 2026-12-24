@@ -10,6 +10,18 @@ setInterval(() => {
   notify();
 }, 90000).unref();
 const library = new Library(workerData);
+let checkAfter = 0;
+function scheduleBackup() {
+  if (Date.now() < checkAfter) return;
+  checkAfter = Date.now() + 3600000;
+  setTimeout(
+    () =>
+      void Library.snapshot(workerData).catch((error) =>
+        console.error("Catalog backup failed", error),
+      ),
+    3000,
+  ).unref();
+}
 type Job =
   | {
       serial: number;
@@ -79,8 +91,11 @@ async function run({ method, key, index, paths }: Job) {
       return library.cache(key, index);
     case "range":
       return library.range(key, index);
-    case "change":
-      return library.change(key, index);
+    case "change": {
+      const result = library.change(key, index);
+      scheduleBackup();
+      return result;
+    }
   }
 }
 parentPort!.on("message", async (job: Job) => {

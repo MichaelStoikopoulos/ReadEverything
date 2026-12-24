@@ -526,3 +526,27 @@ test("continuation follows sibling order and stops at folder, format and loose b
   assert.equal(neighbors(separate, first), undefined);
   loose.close();
 });
+
+test("catalog backup reopens independently, retains marks and skips covers", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "folio-backup-"));
+  const path = join(folder, "library.sqlite");
+  await writeFile(join(folder, "Test.cbz"), files["Book 10.CbZ"]);
+  const lib = new Library(path);
+  const [book] = collect(await lib.scan([folder])).values();
+  lib.change(book.id, { kind: "position", page: 1, total: 3 });
+  lib.change(book.id, { kind: "bookmark", page: 1 });
+  await lib.cache(book.id, {
+    version: (await lib.cover(book.id)).version,
+    data: images["1.png"],
+  });
+  await Library.snapshot(path);
+  lib.change(book.id, { kind: "unread" });
+  await Library.snapshot(path);
+  lib.close();
+  const saved = new Library(path + ".backup-1");
+  const [restored] = collect(await saved.scan()).values();
+  assert.equal(restored.position, 1);
+  assert.deepEqual(restored.marks, [1]);
+  assert.equal(saved.manage({ kind: "list" }).covers, 0);
+  saved.close();
+});

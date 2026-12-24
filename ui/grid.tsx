@@ -21,6 +21,7 @@ export function Grid({
   useLayoutEffect(() => {
     const grid = ref.current!,
       shelf = grid.parentElement!;
+    let last = "";
     function measure() {
       const width = grid.clientWidth;
       const columns = Math.max(1, Math.floor((width + 24) / (size + 24)));
@@ -36,6 +37,9 @@ export function Grid({
         rows,
         Math.max(start + 1, Math.ceil((y + shelf.clientHeight) / height) + 2),
       );
+      const key = [start, end, columns, height, rows].join(":");
+      if (last === key) return;
+      last = key;
       setWindow({
         start: start * columns,
         end: end * columns,
@@ -43,6 +47,7 @@ export function Grid({
         bottom: (rows - end) * height,
       });
     }
+    if (items.length <= 80) return;
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(shelf);

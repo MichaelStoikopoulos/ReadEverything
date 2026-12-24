@@ -31,6 +31,9 @@ export function stage(
     pair(i, pages.count, settings.layout, node.clientWidth, node.clientHeight);
   const group = (i: number) => spread(slots(i), i, (p) => solo.has(p));
   const known = (i: number) => cache.has(i) || broken.has(i);
+  // Keep the active spread intact. Reserve at most 96 MiB of RGBA pixels
+  // for it and speculative neighbors, even on high DPI displays.
+  const budget = 96 * 1024 * 1024;
   function paint(indices: number[]) {
     const previous = node.lastElementChild;
     const order = settings.rtl ? [...indices].reverse() : indices;
@@ -110,16 +113,9 @@ export function stage(
     dirty = false;
     shown(current, indices);
   }
-  async function decode(index: number) {
+  async function decode(index: number, edge: number) {
     busy = true;
     try {
-      const edge = Math.min(
-        3072,
-        Math.max(
-          1800,
-          Math.ceil(Math.max(innerWidth, innerHeight) * devicePixelRatio),
-        ),
-      );
       const source = await pages.render(index, edge);
       if (!active) return;
       const canvas = calibrate(source, settings);
@@ -155,11 +151,32 @@ export function stage(
     const indices = group(target);
     const neighbors = [indices.at(-1)! + 1, indices[0] - 1];
     if (hint < 0) neighbors.reverse();
+    if (settings.layout === "Single") neighbors.push(target + 2 * hint);
     const wanted = [
-      target,
-      ...indices,
-      ...neighbors.filter((i) => i >= 0 && i < pages.count).flatMap(slots),
+      ...new Set([
+        target,
+        ...indices,
+        ...neighbors.filter((i) => i >= 0 && i < pages.count).flatMap(slots),
+      ]),
     ];
+    const edge = Math.min(
+      3072,
+      Math.max(
+        1800,
+        Math.ceil(Math.max(innerWidth, innerHeight) * devicePixelRatio),
+      ),
+    );
+    let remaining = budget;
+    for (const [slot, index] of wanted.entries()) {
+      const canvas = cache.get(index);
+      if (broken.has(index)) continue;
+      const bytes = canvas ? canvas.width * canvas.height * 4 : edge * edge * 4;
+      if (!indices.includes(index) && bytes > remaining) {
+        wanted.length = slot;
+        break;
+      }
+      remaining -= bytes;
+    }
     for (const i of cache.keys()) if (!wanted.includes(i)) cache.delete(i);
     if (dirty && indices.every(known)) {
       if (broken.has(target)) {
@@ -168,7 +185,8 @@ export function stage(
       } else paint(indices);
     }
     const next = wanted.find((i) => !known(i));
-    if (next !== undefined && !busy) void decode(next);
+    if (next === undefined || busy) return;
+    void decode(next, edge);
   }
   function resize() {
     dirty = true;

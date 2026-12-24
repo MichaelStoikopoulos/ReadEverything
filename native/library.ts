@@ -1,6 +1,14 @@
 import { imageSize } from "image-size";
 import { DatabaseSync } from "node:sqlite";
-import { readdir, realpath, stat, open } from "node:fs/promises";
+import {
+  mkdtemp,
+  rename,
+  rm,
+  readdir,
+  realpath,
+  stat,
+  open,
+} from "node:fs/promises";
 import {
   dirname,
   basename,
@@ -54,6 +62,47 @@ export class Library {
       this.db.exec(
         "BEGIN; ALTER TABLE catalog ADD COLUMN customTitle TEXT; PRAGMA user_version=5; COMMIT;",
       );
+  }
+  // Build a fully restorable catalog without copying the thumbnail cache.
+  // The caller runs in the library worker, outside the UI thread.
+  static async snapshot(path: string) {
+    const slots = [path + ".backup-1", path + ".backup-2"];
+    const times = await Promise.all(
+      slots.map(
+        async (file) => (await stat(file).catch(() => null))?.mtimeMs ?? 0,
+      ),
+    );
+    if (Date.now() - Math.max(...times) < 86400000) return;
+    const target = slots[times[0] <= times[1] ? 0 : 1];
+    const dir = await mkdtemp(path + ".snapshot-");
+    const temp = join(dir, "catalog.sqlite");
+    try {
+      const copy = new Library(temp);
+      try {
+        const db = copy.db;
+        db.prepare("ATTACH DATABASE ? AS source").run(path);
+        db.exec("BEGIN; DELETE FROM main.settings");
+        for (const table of [
+          "settings",
+          "roots",
+          "catalog",
+          "marks",
+          "progress",
+          "migrated",
+        ])
+          db.exec(
+            "INSERT INTO main." + table + " SELECT * FROM source." + table,
+          );
+        db.exec("COMMIT; DETACH DATABASE source");
+        if (db.prepare("PRAGMA quick_check").get()?.quick_check !== "ok")
+          throw Error("Invalid catalog backup");
+      } finally {
+        copy.close();
+      }
+      await rename(temp, target);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   }
   watching() {
     return Boolean(this.db.prepare("SELECT watch FROM settings").get()?.watch);
@@ -124,12 +173,17 @@ export class Library {
     const legacy = new Map<string, string>();
     const books: Book[] = [];
     const previous = this.entries;
-    async function add(folder: Folder, root: string, file: string) {
+    async function add(
+      folder: Folder,
+      root: string,
+      file: string,
+      info?: import("node:fs").BigIntStats,
+    ) {
       const ext = extname(file),
         format = ext.slice(1).toLowerCase();
       if (!supported(file)) return;
       try {
-        const info = await stat(file, { bigint: true });
+        info ??= await stat(file, { bigint: true });
         if (!info.isFile()) return;
         const pathId = id(file);
         const key =
@@ -139,7 +193,7 @@ export class Library {
         const version = [info.size, info.mtimeNs, info.ctimeNs].join(":");
         const old = previous.get(key);
         next.set(key, old?.file === file ? old : { root, file, version: "" });
-        legacy.set(key, pathId);
+        if (!old) legacy.set(key, pathId);
         const book = {
           id: key,
           name: basename(file, ext),
@@ -168,13 +222,26 @@ export class Library {
             Number(b.isDirectory()) - Number(a.isDirectory()) ||
             natural(a.name, b.name),
         );
-        for (const item of items) {
-          const file = join(path, item.name);
-          if (item.isDirectory()) {
-            const child = await walk(root, file);
-            folder.children.push(child);
-            folder.count += child.count;
-          } else if (item.isFile()) await add(folder, root, file);
+        // Bound filesystem pressure and commit results in natural order.
+        for (let i = 0; i < items.length; i += 16) {
+          const batch = items.slice(i, i + 16);
+          const stats = await Promise.all(
+            batch.map((item) =>
+              item.isFile() && supported(item.name)
+                ? stat(join(path, item.name), { bigint: true }).catch(
+                    () => undefined,
+                  )
+                : undefined,
+            ),
+          );
+          for (const [j, item] of batch.entries()) {
+            const file = join(path, item.name);
+            if (item.isDirectory()) {
+              const child = await walk(root, file);
+              folder.children.push(child);
+              folder.count += child.count;
+            } else if (stats[j]) await add(folder, root, file, stats[j]);
+          }
         }
       } catch {
         folder.unavailable = true;
@@ -201,7 +268,7 @@ export class Library {
         await add(loose, dirname(path), path);
     }
     if (loose.count) roots.push(loose);
-    register(this.db, legacy);
+    if (legacy.size) register(this.db, legacy);
     const data = records(this.db);
     for (const book of books) Object.assign(book, data.get(book.id));
     for (const key of this.manifests.keys())
