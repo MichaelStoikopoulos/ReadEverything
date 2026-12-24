@@ -78,9 +78,16 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Book details, background toggle, packaged typography and responsive compact layout.
 - [ ] Check Windows display scaling and contrast with a varied personal collection.
 
+## Phase 5.1 — Display titles
+- [x] Automatic issue and volume labels with manual edit and reset in Book details.
+- [x] Preserve original file names, reading progress, search and bookmarks.
+- [x] Keep Continue reading, its controls and the folder row stable across different title lengths.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Display titles Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51561787887) | Passed | Packaged desktop suites including the three layout widths, ZIP and public in-place update from v0.3.2 to v0.6.1. |
+| Display titles Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 29 tests plus both packaged desktop suites. Compared short, structured and long titles at 480, 960 and 1920 px. Verified editing, search, reset, unchanged CBR bytes and persistence across a supported move. |
 | Phase 5 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51422650640) | Passed | Packaged Folio.exe, both desktop suites, ZIP, in-place update integration and live upgrade from v0.3.2 to public v0.6.0. |
 | Phase 5 Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 28 tests and both desktop suites. Verified backdrop pixels, reading position, font loading, details, sidebar and 480/1280 layouts. Supplemental offline Chromium reload with long title, nested folders, compact sidebar persistence and favorites at 480/1400. |
 | Gold book icon v0.5.1 | [Windows packaging and public upgrade](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51420976150), Linux packaged suites | Passed | Verified the saved Windows icon images, welcome artwork, both desktop suites and live upgrade from v0.3.2. Visual taskbar and pin-cache behavior remain manual checks. |
