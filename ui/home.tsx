@@ -1,3 +1,4 @@
+import { bookTitle } from "./title.js";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -228,6 +229,7 @@ export function Home({
   );
   const book = choices[index];
   const resume = book?.status === "Reading";
+  const display = book && bookTitle(book);
   return (
     <>
       {book && (
@@ -237,7 +239,12 @@ export function Home({
             <div className="eyebrow">
               {resume ? "Continue reading" : "From your library"}
             </div>
-            <h1 title={book.name}>{book.name}</h1>
+            <div className="feature-title" title={book.name}>
+              <h1>{display.title}</h1>
+              {display.subtitle && (
+                <div className="feature-meta">{display.subtitle}</div>
+              )}
+            </div>
             <div>{progress(book)}</div>
             {resume && (
               <progress

@@ -252,6 +252,7 @@ test("data follows moves, survives restart and stays separate from copies", asyn
   const key = (await lib.scan([folder]))[0].children[0].id;
   lib.change(key, { kind: "position", page: 1, total: 3 });
   lib.change(key, { kind: "favorite" });
+  lib.change(key, { kind: "title", value: "My title" });
   lib.change(key, { kind: "bookmark", page: 1 });
   lib.close();
   await rename(file, join(folder, "B.cbz"));
@@ -261,6 +262,15 @@ test("data follows moves, survives restart and stays separate from copies", asyn
   assert.ok("favorite" in moved && "favorite" in copy);
   assert.equal(moved.id, key);
   assert.equal(moved.favorite, true);
+  assert.equal(moved.customTitle, "My title");
+  assert.equal(copy.customTitle, undefined);
+  assert.throws(() =>
+    lib.change(key, { kind: "title", value: "a".repeat(241) }),
+  );
+  assert.equal(
+    lib.change(key, { kind: "title", value: "" }).customTitle,
+    undefined,
+  );
   assert.deepEqual(moved.marks, [1]);
   assert.equal(moved.position, 1);
   assert.equal(copy.status, "Unread");
@@ -400,4 +410,32 @@ test("watch preference persists, clearing thumbnails and removing a root leave b
   assert.equal((await lib.scan()).length, 0);
   assert.deepEqual(await readFile(path), before);
   lib.close();
+});
+
+import { bookTitle } from "../ui/title.js";
+test("separate issue information from the display title without losing ambiguous numbers", () => {
+  assert.deepEqual(
+    bookTitle({ name: "2013_10---INFINITY---01 (Jonathan Hickman)" }),
+    {
+      title: "Infinity",
+      subtitle: "Issue 01 · Jonathan Hickman · 2013",
+      label: "Infinity · Issue 01",
+    },
+  );
+  assert.equal(
+    bookTitle({ name: "Blade Runner 2049" }).title,
+    "Blade Runner 2049",
+  );
+  assert.equal(
+    bookTitle({ name: "A_Book #012 (2021)" }).label,
+    "A Book · Issue 012",
+  );
+  assert.equal(
+    bookTitle({ name: "Les_Mondes_Tome_3" }).label,
+    "Les Mondes · Tome 3",
+  );
+  assert.equal(
+    bookTitle({ name: "1984", customTitle: "My edition" }).label,
+    "My edition",
+  );
 });

@@ -1,4 +1,5 @@
 export type Reading = {
+  customTitle?: string;
   position: number;
   added: number;
   recent: number;
@@ -8,6 +9,7 @@ export type Reading = {
   marks: number[];
 };
 export type Change =
+  | { kind: "title"; value: string }
   | { kind: "favorite" | "read" | "unread" }
   | { kind: "bookmark"; page: number }
   | { kind: "position"; page: number; total: number };

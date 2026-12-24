@@ -1,3 +1,4 @@
+import { bookTitle } from "./title.js";
 import { useEffect, useLayoutEffect, useRef, useState, memo } from "react";
 import {
   ArrowLeft,
@@ -303,7 +304,7 @@ export function Ebook({
       className="reader ebook"
       ref={frame}
       role="dialog"
-      aria-label={book.name}
+      aria-label={bookTitle(book).label}
       tabIndex={-1}
       style={{
         backgroundColor:
@@ -345,7 +346,7 @@ export function Ebook({
           <button aria-label="Back to library" onClick={leave}>
             <ArrowLeft />
           </button>
-          <strong>{book.name}</strong>
+          <strong>{bookTitle(book).label}</strong>
           <button
             aria-label="Favorite"
             aria-pressed={data.favorite}

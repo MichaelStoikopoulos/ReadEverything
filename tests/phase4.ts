@@ -6,6 +6,12 @@ import assert from "node:assert/strict";
 import { extended, novel } from "./formats.js";
 import { zipSync, strToU8 } from "fflate";
 const folder = await extended();
+const rawName = "2013_10---INFINITY---01 (Jonathan Hickman)";
+const longName =
+  "A very long title with more than enough words to fill several lines of the featured book heading in a wide window";
+const comic = await readFile(join(folder, "Archive.rar"));
+for (const name of [longName, rawName])
+  await writeFile(join(folder, name + ".cbr"), comic);
 const file = join(folder, "Morning.epub"),
   original = await novel();
 await writeFile(file, original);
@@ -130,6 +136,11 @@ try {
   await button("Shortcuts").click();
   await page.getByLabel("Next page shortcut").selectOption("N");
   await button("Close settings").click();
+  for (const name of [longName, "Infinity · Issue 01"]) {
+    await title(name).click();
+    await page.locator(".sheet canvas").first().waitFor();
+    await key("Escape");
+  }
   await title("Seven").click();
   await page.locator(".sheet canvas").first().waitFor();
   await key("Home");
@@ -192,6 +203,66 @@ try {
     );
     await page.screenshot({ path: join(profile, "home-" + width + ".png") });
   }
+  console.log("Testing filename cleanup and stable Continue reading height");
+  for (const [width, height] of [
+    [480, 480],
+    [960, 720],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const geometry = () =>
+      page.evaluate(() => {
+        const pos = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        return [
+          pos(".feature").height,
+          pos(".feature-actions").top,
+          pos(".rows").top,
+        ];
+      });
+    const baseline = await geometry();
+    await button("Next featured book").click();
+    await page.locator(".feature h1").filter({ hasText: "Infinity" }).waitFor();
+    await page
+      .getByText("Issue 01 · Jonathan Hickman · 2013", { exact: true })
+      .waitFor();
+    assert.deepEqual(await geometry(), baseline);
+    await page.screenshot({
+      path: join(profile, "infinity-" + width + ".png"),
+    });
+    await button("Next featured book").click();
+    await page.locator(".feature h1").filter({ hasText: longName }).waitFor();
+    assert.deepEqual(await geometry(), baseline);
+    await page.screenshot({ path: join(profile, "long-" + width + ".png") });
+    await button("Previous featured book").click();
+    await button("Previous featured book").click();
+    await page.locator(".feature h1").filter({ hasText: "Seven" }).waitFor();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await button("Actions for Infinity · Issue 01").click();
+  await button("Book details").click();
+  await button("Edit title").click();
+  await page.getByLabel("Display title").fill("My first issue");
+  await button("Save title").click();
+  await page
+    .locator(".details h2")
+    .filter({ hasText: "My first issue" })
+    .waitFor();
+  await button("Close").click();
+  for (const query of [rawName, "My first issue"]) {
+    await page.getByRole("searchbox").fill(query);
+    await title("My first issue").waitFor();
+  }
+  await button("Actions for My first issue").click();
+  await button("Book details").click();
+  await button("Edit title").click();
+  await button("Use automatic title").click();
+  await page.locator(".details h2").filter({ hasText: "Infinity" }).waitFor();
+  await button("Close").click();
+  await page.getByRole("searchbox").fill("Infinity · Issue 01");
+  await title("Infinity · Issue 01").waitFor();
+  await page.getByRole("searchbox").fill("");
+  assert.deepEqual(await readFile(join(folder, rawName + ".cbr")), comic);
   await button("Resume reading").click();
   await page.locator(".sheet canvas[data-index='1']").waitFor();
   assert.ok(

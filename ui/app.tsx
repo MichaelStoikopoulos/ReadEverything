@@ -1,3 +1,4 @@
+import { bookTitle } from "./title.js";
 import { SettingsPanel, appearance } from "./settings.js";
 import { loadPrefs } from "./preferences.js";
 import pkg from "../package.json" with { type: "json" };
@@ -25,6 +26,93 @@ import { Ebook } from "./ebook.js";
 import { Reader } from "./reader.js";
 import "./style.css";
 import "./home.css";
+
+function DisplayTitle({
+  book,
+  save,
+}: {
+  book: Book;
+  save: (value: string) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const automatic = bookTitle({ name: book.name });
+  async function submit(value: string) {
+    setBusy(true);
+    try {
+      await save(value.trim());
+      setEditing(false);
+      setError("");
+    } catch {
+      setError("Could not save this title. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <h2>{book.customTitle ?? automatic.title}</h2>
+      {!book.customTitle && automatic.subtitle && (
+        <div>{automatic.subtitle}</div>
+      )}
+      <div className="source-name">Original name · {book.name}</div>
+      {editing ? (
+        <form
+          className="title-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit(draft);
+          }}
+        >
+          <label>
+            Display title
+            <input
+              autoFocus
+              maxLength={240}
+              placeholder={automatic.label}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          </label>
+          <button type="submit" disabled={busy || !draft.trim()}>
+            Save title
+          </button>
+          {book.customTitle && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void submit("")}
+            >
+              Use automatic title
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setEditing(false);
+              setError("");
+            }}
+          >
+            Cancel
+          </button>
+          {error && <p role="alert">{error}</p>}
+        </form>
+      ) : (
+        <button
+          onClick={() => {
+            setDraft(book.customTitle ?? automatic.label);
+            setEditing(true);
+          }}
+        >
+          Edit title
+        </button>
+      )}
+    </>
+  );
+}
 
 function Tile({
   item,
@@ -63,7 +151,7 @@ function Tile({
         </span>
         <strong>
           {folder && <Folder size={14} />}
-          <span>{item.name}</span>
+          <span>{folder ? item.name : bookTitle(item).label}</span>
         </strong>
         <small>
           {folder ? (
@@ -92,7 +180,7 @@ function Tile({
         <button
           className="more"
           title="Book actions"
-          aria-label={"Actions for " + item.name}
+          aria-label={"Actions for " + bookTitle(item).label}
           onClick={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             show(item, box.right - 220, box.bottom);
@@ -586,7 +674,15 @@ function App() {
           <div className="detail-cover">
             <Cover book={details} />
           </div>
-          <h2>{details.name}</h2>
+          <DisplayTitle
+            book={details}
+            save={async (value) => {
+              const data = await edit(details.id, { kind: "title", value });
+              inspect((current) =>
+                current?.id === details.id ? { ...current, ...data } : current,
+              );
+            }}
+          />
           <p>
             {details.format.toUpperCase()} · {details.status}
             {details.total > 0 ? " · " + progress(details) : ""}
@@ -609,7 +705,7 @@ function App() {
             aria-label="Book actions"
             style={{ left: menu.x, top: menu.y }}
           >
-            <strong>{menu.item.name}</strong>
+            <strong>{bookTitle(menu.item).label}</strong>
             <button autoFocus onClick={() => open(menu.item)}>
               Open book
             </button>

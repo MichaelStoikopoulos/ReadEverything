@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.6.0 adds a cinematic Home view, collapsible sidebar and book details.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.6.1 adds automatic and editable book titles and keeps Continue reading at a consistent height when switching books.
 
 Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
@@ -40,6 +40,12 @@ On Windows, **Start Folio.cmd** is the source launcher. Keep it beside both pack
 Home features your most recently read unfinished book. Use the arrows to switch between unfinished books. **Resume reading** explicitly opens the saved position even when automatic resume is off. With no unfinished books, Home features recent additions instead. The backdrop enlarges, blurs and darkens the local cover. Its framing varies by book. No extra artwork is fetched or generated. Turn it off in **Settings → Appearance → Home cover background**.
 
 Home includes up to eight folder shortcuts and twelve recent additions. With one library root, its immediate subfolders appear as shortcuts when available. Choose **Library** for the complete original hierarchy. Use **Favorites** and **History** across all folders, or select the Folio logo to collapse the sidebar on wide windows. Windows up to 900 pixels wide use the compact layout automatically. Open a book’s **… → Book details** for its cover, format and progress.
+
+## Display titles
+
+Folio shows `2013_10---INFINITY---01 (Jonathan Hickman)` as **Infinity** with **Issue 01 · Jonathan Hickman · 2013** on Home. It recognizes explicit issue numbers (`#01`, `---01`, `Issue 01`) and volume markers (`Vol.`, `Volume`, `Tome`). Bare numbers stay in the title. Long headings use up to two lines. Hover over the heading to see the original name.
+
+Choose **… → Book details → Edit title** to replace the entire display label for one book. Choose **Use automatic title** to reset it. Overrides live in the local SQLite catalog. You can search by the displayed label or original filename stem. The original files and their natural folder order stay unchanged.
 
 ## Library
 

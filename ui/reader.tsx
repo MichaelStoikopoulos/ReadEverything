@@ -1,3 +1,4 @@
+import { bookTitle } from "./title.js";
 import { loadPrefs, hotkey } from "./preferences.js";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -222,7 +223,7 @@ export function Reader({
       ref={frame}
       className="reader"
       role="dialog"
-      aria-label={book.name}
+      aria-label={bookTitle(book).label}
       tabIndex={-1}
     >
       <div
@@ -301,7 +302,7 @@ export function Reader({
           >
             <ArrowLeft />
           </button>
-          <strong>{book.name}</strong>
+          <strong>{bookTitle(book).label}</strong>
           {warning && <small>{warning}</small>}
           <button
             title="Favorite"

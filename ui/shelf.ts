@@ -1,3 +1,4 @@
+import { bookTitle } from "./title.js";
 import type { Book, Folder } from "../shared.js";
 export type Item = Book | Folder;
 export function collect(items: Item[], result = new Map<string, Book>()) {
@@ -31,7 +32,9 @@ export function listing(
     ? [...source]
     : Array.from(collect(source).values()).filter(
         (b) =>
-          b.name.toLocaleLowerCase().includes(needle) &&
+          (!needle ||
+            b.name.toLocaleLowerCase().includes(needle) ||
+            bookTitle(b).label.toLocaleLowerCase().includes(needle)) &&
           (filter === "All books" ||
             filter === b.status ||
             (filter === "Favorites" && b.favorite) ||

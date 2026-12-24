@@ -50,6 +50,10 @@ export class Library {
       this.db.exec(
         "BEGIN; CREATE TABLE settings(watch INTEGER NOT NULL); INSERT INTO settings VALUES(1); PRAGMA user_version=4; COMMIT;",
       );
+    if (this.db.prepare("PRAGMA user_version").get()?.user_version === 4)
+      this.db.exec(
+        "BEGIN; ALTER TABLE catalog ADD COLUMN customTitle TEXT; PRAGMA user_version=5; COMMIT;",
+      );
   }
   watching() {
     return Boolean(this.db.prepare("SELECT watch FROM settings").get()?.watch);

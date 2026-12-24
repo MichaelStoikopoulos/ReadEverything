@@ -52,6 +52,7 @@ export function records(db: DatabaseSync, key?: string) {
   for (const row of rows)
     result.set(String(row.id), {
       position: Number(row.position),
+      customTitle: row.customTitle ? String(row.customTitle) : undefined,
       added: Number(row.added),
       recent: Number(row.recent),
       total: Number(row.total),
@@ -69,6 +70,19 @@ export function records(db: DatabaseSync, key?: string) {
 export function updateReading(db: DatabaseSync, key: string, change: Change) {
   transaction(db, () => {
     switch (change.kind) {
+      case "title": {
+        if (
+          typeof change.value !== "string" ||
+          change.value.length > 240 ||
+          /[\r\n]/.test(change.value)
+        )
+          throw Error("Invalid display title");
+        db.prepare("UPDATE catalog SET customTitle=? WHERE id=?").run(
+          change.value.trim() || null,
+          key,
+        );
+        break;
+      }
       case "favorite":
         db.prepare("UPDATE catalog SET favorite=1-favorite WHERE id=?").run(
           key,
