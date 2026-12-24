@@ -43,6 +43,11 @@ try {
   const { version } = JSON.parse(await readFile("package.json", "utf8"));
   await page.getByText("v" + version, { exact: true }).waitFor();
   await page.getByText("Choose folder").waitFor();
+  assert.equal(await page.title(), "Selida");
+  assert.deepEqual(
+    await app.evaluate(({ app }) => [app.getName(), app.getPath("userData")]),
+    ["Selida", profile],
+  );
   await page.waitForFunction(
     () =>
       document.querySelector<HTMLImageElement>(".welcome img")?.naturalWidth ===

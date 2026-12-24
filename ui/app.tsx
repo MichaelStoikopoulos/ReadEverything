@@ -431,12 +431,14 @@ function App() {
         }}
       >
         {drag && (
-          <div className="drop">Drop folders or books to add them to Folio</div>
+          <div className="drop">
+            Drop folders or books to add them to Selida
+          </div>
         )}
         {!roots.length ? (
           <section className="welcome">
-            <img src="./assets/folio.png" width="104" height="104" alt="" />
-            <h1>Folio</h1>
+            <img src="./assets/selida.png" width="104" height="104" alt="" />
+            <h1>Selida</h1>
             <small>v{pkg.version}</small>
             <p>
               Choose a folder to start your library.

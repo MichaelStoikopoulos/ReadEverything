@@ -23,15 +23,15 @@ jobs:
           cache: npm
       - name: Install using the Windows launcher
         shell: cmd
-        run: call "Start Folio.cmd" --install-only
+        run: call "Start Selida.cmd" --install-only
       - run: ./.github/check.ps1 check
       - run: ./.github/check.ps1 test
-      - name: Build and exercise Folio.exe
+      - name: Build and exercise Selida.exe
         run: ./.github/check.ps1 package
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: out/Folio-Windows-x64.zip*
+          path: out/*-Windows-x64.zip*
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -50,9 +50,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(cat Folio-Windows-x64.zip.version)
+          version=$(cat Selida-Windows-x64.zip.version)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          gh release create "v$version" Folio-Windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Folio $version" --notes "Windows x64 portable build. Extract the complete Folio-Windows-x64.zip into a new folder and run Folio.exe. Use Update Folio.cmd to check for future versions. This build is unsigned. No Node.js installation required."
+          gh release create "v$version" Selida-Windows-x64.zip Folio-Windows-x64.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Selida $version" --notes "Windows x64 portable build. Extract the complete Selida-Windows-x64.zip into a new folder and run Selida.exe. Use Update Selida.cmd to check for future versions. Existing Folio users can run Update Folio.cmd once, then use Selida.exe and Update Selida.cmd. Folio-Windows-x64.zip is for backward compatibility. This build is unsigned. No Node.js installation required."
 
   live-upgrade:
     needs: release
@@ -71,6 +71,9 @@ jobs:
           Set-Location Folio
           & ".\Update Folio.cmd"
           if ($LASTEXITCODE -ne 0) { throw "Public updater failed" }
+          if (!(Test-Path Selida.exe) -or !(Test-Path "Update Selida.cmd")) { throw "Selida launchers missing" }
+          & ".\Update Selida.cmd"
+          if ($LASTEXITCODE -ne 0) { throw "Selida updater check failed" }
           $version = (Get-Content resources/app/package.json -Raw | ConvertFrom-Json).version
           $tag = (Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest").tag_name
           if ($version -eq '0.3.2' -or "v$version" -ne $tag) { throw "Unexpected installed version $version" }

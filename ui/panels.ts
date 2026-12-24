@@ -75,13 +75,11 @@ export function detectPanels(
   return result.length > 1 && result.length <= 16 ? result : [];
 }
 
-const analysis = new WeakMap<
-  HTMLCanvasElement,
-  { rtl: boolean; panels: Rect[] }
->();
+export type Guide = { rtl: boolean; panels: Rect[]; sample: HTMLCanvasElement };
+const analysis = new WeakMap<HTMLCanvasElement, Guide>();
 export function panelsFor(source: HTMLCanvasElement, rtl: boolean) {
   const saved = analysis.get(source);
-  if (saved?.rtl === rtl) return saved.panels;
+  if (saved?.rtl === rtl) return saved;
   const sample = document.createElement("canvas");
   const scale = Math.min(1, 420 / Math.max(source.width, source.height));
   const w = (sample.width = Math.max(1, Math.round(source.width * scale)));
@@ -98,9 +96,23 @@ export function panelsFor(source: HTMLCanvasElement, rtl: boolean) {
     )
       ink[i] = 1;
   }
-  const panels = detectPanels(ink, w, h, rtl);
-  analysis.set(source, { rtl, panels });
-  return panels;
+  let panels = detectPanels(ink, w, h, rtl);
+  // A black gutter needs a continuous dark band and lighter edges on both
+  // sides. Try this polarity only if no light separations were found.
+  if (!panels.length) {
+    for (let i = 0; i < ink.length; i++) {
+      const j = i * 4;
+      ink[i] =
+        pixels[j + 3] > 224 &&
+        Math.max(pixels[j], pixels[j + 1], pixels[j + 2]) <= 24
+          ? 0
+          : 1;
+    }
+    panels = detectPanels(ink, w, h, rtl);
+  }
+  const guide = { rtl, panels, sample };
+  analysis.set(source, guide);
+  return guide;
 }
 
 export function panelView(source: HTMLCanvasElement, r: Rect) {

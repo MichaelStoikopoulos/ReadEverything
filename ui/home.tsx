@@ -99,10 +99,10 @@ export function Sidebar({
     <aside aria-label="Library shortcuts" className={compact ? "compact" : ""}>
       <img
         className="narrow-brand"
-        src="./assets/folio.png"
+        src="./assets/selida.png"
         width="32"
         height="32"
-        alt="Folio"
+        alt="Selida"
       />
       <button
         className="brand"
@@ -114,8 +114,8 @@ export function Sidebar({
           collapse(!compact);
         }}
       >
-        <img src="./assets/folio.png" width="34" height="34" alt="" />
-        <b>Folio</b>
+        <img src="./assets/selida.png" width="34" height="34" alt="" />
+        <b>Selida</b>
         <PanelLeft size={16} />
       </button>
       {destinations.map(([name, Icon]) => (

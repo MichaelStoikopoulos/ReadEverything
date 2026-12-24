@@ -1,3 +1,5 @@
+import { PanelMap } from "./PanelMap.js";
+import type { Guide } from "./panels.js";
 import type { Continuation } from "./shelf.js";
 import { profileSettings, selectedProfile, settingsKey } from "./profiles.js";
 import { Magnifier, Overview, ReaderDialog } from "./inspect.js";
@@ -57,7 +59,11 @@ export function Reader({
   const [current, show] = useState(-1),
     [group, setGroup] = useState<number[]>([]);
   const [guided, guide] = useState(false);
-  const [panel, setPanel] = useState({ index: 0, total: 0 });
+  const [panel, setPanel] = useState<{
+    index: number;
+    total: number;
+    map?: Guide;
+  }>({ index: 0, total: 0 });
   const [finished, finish] = useState(false);
   const [overview, browse] = useState(false);
   const [controls, toggle] = useState(false),
@@ -100,8 +106,8 @@ export function Reader({
         player.current = stage(
           surface.current!,
           doc,
-          (i, visible, index, total) => {
-            setPanel({ index, total });
+          (i, visible, index, map) => {
+            setPanel({ index, total: map?.panels.length ?? 0, map });
             fail("");
             show(i);
             setGroup(visible);
@@ -151,7 +157,9 @@ export function Reader({
           menu ||
           error ||
           drag.current ||
-          node.querySelector(".bars header:hover, footer:hover, .bars :focus")
+          node.querySelector(
+            ".bars header:hover, footer:hover, .panel-map:hover, .bars :focus",
+          )
         )
           return;
         node.classList.add("idle");
@@ -405,6 +413,16 @@ export function Reader({
         <p role="status">Opening…</p>
       ) : null}
       <div className={"bars" + (visible ? " visible" : "")} inert={!visible}>
+        {guided && !menu && !error && panel.map && panel.total > 0 && (
+          <PanelMap
+            guide={panel.map}
+            index={panel.index}
+            jump={(i) => {
+              player.current?.focusPanel(i);
+              frame.current?.focus();
+            }}
+          />
+        )}
         <header>
           <button
             aria-label="Back to library"

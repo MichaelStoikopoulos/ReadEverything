@@ -1,24 +1,26 @@
-# Folio
+# Selida
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.9.0 adds optional guided reading, lighter library scans, rotating local catalog backups and Manrope titles. Folio opens maximized. Use Restore Down for a smaller window or F11 in the reader for fullscreen.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Selida 1.0.0 is the new name for Folio. It adds a numbered panel map, dark gutter detection and a gold Σ book icon. Selida opens maximized. Use Restore Down for a smaller window or F11 in the reader for fullscreen.
 
-Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
+Selida uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Selida, unpin the shortcut, launch the updated Selida.exe and pin it again.
 
 ## Windows x64 quick start
 
-1. Download [Folio-Windows-x64.zip](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest/download/Folio-Windows-x64.zip) from [GitHub Releases](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest). The portable build includes its runtime. No Node.js or administrator installation is required.
-2. Close Folio. Use **Extract All** into a new folder under your user account. Keep the files together. The build is unsigned and Windows SmartScreen may display a warning.
-3. Double-click **Folio.exe**. The version appears beside Settings in the expanded sidebar or on the welcome screen. The existing library and reading positions use the same local profile as the source build on the same Windows account.
+1. Download [Selida-Windows-x64.zip](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest/download/Selida-Windows-x64.zip) from [GitHub Releases](https://github.com/MichaelStoikopoulos/ReadEverything/releases/latest). The portable build includes its runtime. No Node.js or administrator installation is required.
+2. Close Selida. Use **Extract All** into a new folder under your user account. Keep the files together. The build is unsigned and Windows SmartScreen may display a warning.
+3. Double-click **Selida.exe**. The version appears beside Settings in the expanded sidebar or on the welcome screen. The existing library and reading positions use the same local profile as the source build on the same Windows account.
 
 ### Updating
 
-**From v0.3.1 or earlier** — Run your old **Update Folio.cmd** once. It still creates a separate folder. Open **Folio.exe** in the new folder, confirm v0.3.2 or newer and check your library. Point any shortcuts to this copy once. Older folders are yours to keep or remove after checking for personal files. Avoid merging two releases because leftover files inside managed folders can block future updates.
+**From Folio v0.3.2 through v0.9.0** — Close the reader and run **Update Folio.cmd** once. When it finishes, open **Selida.exe** in that same folder and repin it. The old updater's final message still says Folio. Use **Update Selida.cmd** for all future releases. The compatibility ZIP adds the new names and keeps two old launchers for that one migration. Both executables run the same Selida build. Leave those files in place until the next in-place update removes them. New installations only need the Selida ZIP.
 
-**From v0.3.2 onward** — Close Folio, double-click **Update Folio.cmd** and wait for it to finish. Reopen the same **Folio.exe** or shortcut. The path stays fixed even if the folder name contains an older version number. Check the version inside the app. No update check runs while reading.
+**From older releases or a fresh download** — Extract the Selida ZIP into a new folder. The internal package name, local origin and profile path remain `folio` to preserve your SQLite library, reading lists and preferences on the same account.
+
+**From Selida** — Close the app and double-click **Update Selida.cmd**. No update check runs while reading.
 
 The updater downloads the full newer ZIP from GitHub into temporary space inside this writable folder. It compares SHA-256 with GitHub release metadata, checks the package version and validates the installed and incoming files against their respective manifests. The checksum verifies file integrity and does not provide publisher signing. Allow room for the archive, extracted app and temporary runtime.
 
-Folio replaces managed components in place and removes its temporary backup after success. Personal files alongside Folio are left alone. Keep books outside managed subfolders such as `resources`, `locales` and `notices`. Changes inside a managed component block the update. Settings, library and progress remain in the local user profile.
+Selida replaces managed components in place and removes its temporary backup after success. Personal files alongside Selida are left alone. Keep books outside managed subfolders such as `resources`, `locales` and `notices`. Changes inside a managed component block the update. Settings, library and progress remain in the local user profile.
 
 If a file move fails, the updater tries to reverse completed moves. A power loss or forced termination can interrupt recovery. Keep any reported recovery folder and extract a fresh full ZIP to a clean directory if needed. A future release that changes the batch launcher itself also requires manual extraction.
 
@@ -33,23 +35,23 @@ npm start
 
 Installation and the initial Electron binary download need internet access to npm and Electron's GitHub releases. To prepare the runtime before going offline, run `node node_modules/electron/install.js` after installation. Once built, `npx --no-install electron .` launches the existing build. Linux requires Electron's GTK/NSS libraries and a working Chromium sandbox.
 
-On Windows, **Start Folio.cmd** is the source launcher. Keep it beside both package manifests in the complete checkout.
+On Windows, **Start Selida.cmd** is the source launcher. Keep it beside both package manifests in the complete checkout.
 
 ## Home and navigation
 
 Home features your most recently read unfinished book. Use the arrows to switch between unfinished books. **Resume reading** explicitly opens the saved position even when automatic resume is off. With no unfinished books, Home features recent additions instead. The backdrop enlarges, blurs and darkens the local cover. Its framing varies by book. No extra artwork is fetched or generated. Turn it off in **Settings → Appearance → Home cover background**.
 
-Home includes up to eight folder shortcuts and twelve recent additions. With one library root, its immediate subfolders appear as shortcuts when available. Choose **Library** for the complete original hierarchy. Use **Favorites** and **History** across all folders, or select the Folio logo to collapse the sidebar on wide windows. Windows up to 900 pixels wide use the compact layout automatically. Open a book’s **… → Book details** for its cover, format and progress.
+Home includes up to eight folder shortcuts and twelve recent additions. With one library root, its immediate subfolders appear as shortcuts when available. Choose **Library** for the complete original hierarchy. Use **Favorites** and **History** across all folders, or select the Selida logo to collapse the sidebar on wide windows. Windows up to 900 pixels wide use the compact layout automatically. Open a book’s **… → Book details** for its cover, format and progress.
 
 ## Display titles
 
-Folio shows `2013_10---INFINITY---01 (Jonathan Hickman)` as **Infinity** with **Issue 01 · Jonathan Hickman · 2013** on Home. It recognizes explicit issue numbers (`#01`, `---01`, `Issue 01`) and volume or chapter markers (`V03`, `Vol.`, `Volume`, `T01`, `Tome`, `Ch.`, `Chapter`). For example, `Choujin.X.T01.FRENCH.CBZ.eBook-Paprika+` displays as **Choujin X · Tome 01**. Folio only removes recognized trailing release tags when it finds a numbered title. Ambiguous names may still need manual editing. Bare numbers stay in the title. Long headings use up to two lines. Hover over the heading to see the original name.
+Selida shows `2013_10---INFINITY---01 (Jonathan Hickman)` as **Infinity** with **Issue 01 · Jonathan Hickman · 2013** on Home. It recognizes explicit issue numbers (`#01`, `---01`, `Issue 01`) and volume or chapter markers (`V03`, `Vol.`, `Volume`, `T01`, `Tome`, `Ch.`, `Chapter`). For example, `Choujin.X.T01.FRENCH.CBZ.eBook-Paprika+` displays as **Choujin X · Tome 01**. Selida only removes recognized trailing release tags when it finds a numbered title. Ambiguous names may still need manual editing. Bare numbers stay in the title. Long headings use up to two lines. Hover over the heading to see the original name.
 
 Choose **… → Book details → Edit title** to replace the entire display label for one book. Choose **Use automatic title** to reset it. Overrides live in the local SQLite catalog. You can search by the displayed label or original filename stem. The original files and their natural folder order stay unchanged.
 
 ## Library
 
-Choose one or more folders or drop folders into the library. Folio shows the original hierarchy. Use the breadcrumbs, Backspace or Escape to go up. Cover size is saved automatically. Drop a supported book to open it and list it under **Individual books** if it is outside your existing folders. Dropping several files adds them together. Only dropped files and chosen folders are indexed.
+Choose one or more folders or drop folders into the library. Selida shows the original hierarchy. Use the breadcrumbs, Backspace or Escape to go up. Cover size is saved automatically. Drop a supported book to open it and list it under **Individual books** if it is outside your existing folders. Dropping several files adds them together. Only dropped files and chosen folders are indexed.
 
 - Press **Ctrl+F** to search by title within the current folder and its descendants. Search at Library to include all roots. Use the first menu for unread, reading, completed, favorite and bookmarked books. **Clear** restores the folder view.
 - Sort by natural title, newest addition, recent reading or progress. In the folder view, collections stay first and use their highest matching book value. Existing files discovered together have the same date added.
@@ -61,11 +63,11 @@ With watching enabled, native filesystem watchers wait for 850 ms of quiet befor
 
 ## Reading lists
 
-Right-click a book or use **… → Add to reading list**. Choose an existing list or enter a name and click **Create and add**. Open **Reading lists** in the sidebar to switch lists, reorder books with the arrows, rename a list or remove entries. Deleting a list keeps your files, progress and bookmarks. Folio stores names and catalog IDs in local app storage. A temporarily missing book keeps its place.
+Right-click a book or use **… → Add to reading list**. Choose an existing list or enter a name and click **Create and add**. Open **Reading lists** in the sidebar to switch lists, reorder books with the arrows, rename a list or remove entries. Deleting a list keeps your files, progress and bookmarks. Selida stores names and catalog IDs in local app storage. A temporarily missing book keeps its place.
 
-After the last page of a comic or PDF, turn forward once more. **Continue reading list** shows the list name and the next book, even if you opened the current book from Home, search or Library. **Next volume** follows folder order. Each distinct destination appears once. Folio checks every list containing the book and never skips over a missing entry.
+After the last page of a comic or PDF, turn forward once more. **Continue reading list** shows the list name and the next book, even if you opened the current book from Home, search or Library. **Next volume** follows folder order. Each distinct destination appears once. Selida checks every list containing the book and never skips over a missing entry.
 
-If several destinations are available, Folio waits for your choice even with auto-open enabled. With one destination, auto-open follows the route you started on. At the end of a list, switching to folder order requires a click. EPUBs can be listed and opened, but leaving an EPUB for the next entry still requires returning to the list.
+If several destinations are available, Selida waits for your choice even with auto-open enabled. With one destination, auto-open follows the route you started on. At the end of a list, switching to folder order requires a click. EPUBs can be listed and opened, but leaving an EPUB for the next entry still requires returning to the list.
 
 ## Settings
 
@@ -80,7 +82,7 @@ Open the gear in the library. Changes save locally.
 
 Open **Reading settings** for typeface, size, line spacing and chapter navigation. The default Pages mode reflows text into horizontal pages. Choose Continuous to scroll vertically. Bookmarks and resume use text positions so the same passage can be found after changing the font or window size.
 
-Folio reads a subset of DRM-free EPUB with UTF-8 XML and XHTML. It rebuilds headings, paragraphs and local raster images in a simplified layout. Author styles, scripts, remote content, fixed layouts, vector drawings and interactive elements are unsupported. Some books may have no usable cover. Limits include 512 spine items, 2 MiB per XML or chapter file and 8 MiB total text input.
+Selida reads a subset of DRM-free EPUB with UTF-8 XML and XHTML. It rebuilds headings, paragraphs and local raster images in a simplified layout. Author styles, scripts, remote content, fixed layouts, vector drawings and interactive elements are unsupported. Some books may have no usable cover. Limits include 512 spine items, 2 MiB per XML or chapter file and 8 MiB total text input.
 
 ## Reading comics and PDFs
 
@@ -100,19 +102,19 @@ The circular lens magnifies the currently rendered image 2.5×. Resolution depen
 
 ### Guided reading (optional)
 
-In a comic or PDF, click the page to reveal the toolbar, then click **Guided reading** beside Page overview. The footer shows the panel number or **Full page**. Use normal turns (wheel, arrows, Space or footer buttons) to advance through panels and across pages. Backward turns land on the previous page’s last panel. Manga mode reads columns right to left within a tier. Toggle the same button to restore the previous layout. Changing layout, alignment, margin or fit also exits guided mode.
+In a comic or PDF, click the page to reveal the toolbar, then click **Guided reading** beside Page overview. With controls visible, the page map in the lower right marks the current panel in gold. Click a numbered region to jump there, or click the main page to hide the controls and map. The footer shows the panel number or **Full page**. Use normal turns (wheel, arrows, Space or footer buttons) to advance through panels and across pages. Backward turns land on the previous page’s last panel. Manga mode reads columns right to left within a tier. Toggle the same button to restore the previous layout. Changing layout, alignment, margin or fit also exits guided mode.
 
-Guided reading starts off each time a book opens. Resume, bookmarks, previews and the slider use whole pages. Panel changes are instant, without animated zoom. Analysis runs locally on a reduced copy of the calibrated page. It looks for straight light gutters separating dense artwork, with a maximum of 16 panels. When no split is found Folio shows the whole page. Overlapping panels, dark gutters, lettering and irregular artwork can cause missed or incorrect cuts. Toggle off to check the original layout.
+Guided reading starts off each time a book opens. Resume, bookmarks, previews and the slider use whole pages. Panel changes are instant, without animated zoom. Analysis runs locally on a reduced copy of the calibrated page. It looks for straight light gutters, then dark gutters if no light split was found, separating dense artwork, with a maximum of 16 panels. When no split is found Selida shows the whole page. Overlapping panels, mixed gutter colors, lettering and irregular artwork can cause missed or incorrect cuts. Toggle off to check the original layout.
 
 ### Finishing a volume
 
 Turn forward once more after reaching the final page or spread. Choose **Continue reading list**, **Next volume**, **Read again** or **Return to library**. Close the dialog to stay on the last page. For hands-free continuation after that final turn, enable **Settings → Reading → Auto-open next volume**. This is off by default. Opening the next book respects your resume setting and keeps fullscreen active.
 
-For **Next volume**, Folio uses the next file in natural filename order within the same folder, regardless of search or shelf ordering. It continues between comic archives or between PDFs. It stops at a different format category, an EPUB, the end of the folder or an individually dropped book. Folio does not infer series boundaries inside a mixed folder. Automatic continuation works best with one series per folder.
+For **Next volume**, Selida uses the next file in natural filename order within the same folder, regardless of search or shelf ordering. It continues between comic archives or between PDFs. It stops at a different format category, an EPUB, the end of the folder or an individually dropped book. Selida does not infer series boundaries inside a mixed folder. Automatic continuation works best with one series per folder.
 
 ### Reader settings
 
-Click the page or press Enter on the canvas to reveal the controls. Open the sliders icon for **Reading settings**. **Reading profile** lets you choose Default, Comics, Manga or PDF. Default retains your existing shared settings. Each named profile stores its own layout, fit, direction, page-turn animation and calibration. Manga starts right-to-left. Folio remembers the selected profile separately for comics and PDFs in a folder, or per title for individually dropped files. Changes affect all books using that profile. **Only this book** takes precedence. Turn it off to switch profiles. **Reset reading settings** restores single page, whole-page fit and the profile’s initial direction. Controls and cursor hide after 3.5 seconds of inactivity unless a menu, focus or interaction keeps them visible.
+Click the page or press Enter on the canvas to reveal the controls. Open the sliders icon for **Reading settings**. **Reading profile** lets you choose Default, Comics, Manga or PDF. Default retains your existing shared settings. Each named profile stores its own layout, fit, direction, page-turn animation and calibration. Manga starts right-to-left. Selida remembers the selected profile separately for comics and PDFs in a folder, or per title for individually dropped files. Changes affect all books using that profile. **Only this book** takes precedence. Turn it off to switch profiles. **Reset reading settings** restores single page, whole-page fit and the profile’s initial direction. Controls and cursor hide after 3.5 seconds of inactivity unless a menu, focus or interaction keeps them visible.
 
 - **Double** pairs pages 1–2, 3–4 and so on. **Separate cover** starts with page 1 alone. **Automatic** uses the separate-cover layout when the window is at least 1.25 times as wide as it is tall and single pages otherwise. If either page is landscape or unreadable, its pair splits into individual turns. Switching layouts keeps the selected page, including the second page of a pair.
 - **Manga mode** reverses page placement, horizontal arrows and slide direction. Wheel down and Space still advance. The page slider follows numerical order. Progress tracks the selected page within a spread.
@@ -120,13 +122,13 @@ Click the page or press Enter on the canvas to reveal the controls. Open the sli
 - **Page turn speed** controls a short 16-pixel slide with a fade. Start at 1× (320 ms), move left to slow down (0.5×, 640 ms) or right to speed up (2×, 160 ms). The speed is saved locally. Switching **Animate turns** off keeps the selected speed for later and makes turns instant. The system reduced-motion setting always takes priority. Enable **Only this book** before making changes to keep them specific to that title. Turning it off restores shared settings.
 - **Rotation** turns pages in 90° increments. **Trim white edges** estimates near-white borders and crops up to 20% per edge for display. Turn it off if pale content is clipped. Neither option rewrites the book.
 
-The current page is saved after it renders. Roots, reading state, bookmarks and cached thumbnails live in `library.sqlite` in Electron's userData directory (normally `%APPDATA%\folio` on Windows). Existing path-based positions are imported on discovery. Open your original library once after upgrading before moving books. On supported filesystems Folio uses device, file ID and birth time to recognize same-volume moves within indexed folders. Hard links or missing identifiers fall back to paths. Copies, cross-drive moves, replaced files, moved roots and individual files moved outside watched folders may lose their association. Missing roots retain their records.
+The current page is saved after it renders. Roots, reading state, bookmarks and cached thumbnails live in `library.sqlite` in Electron's userData directory (normally `%APPDATA%\folio` on Windows). Existing path-based positions are imported on discovery. Open your original library once after upgrading before moving books. On supported filesystems Selida uses device, file ID and birth time to recognize same-volume moves within indexed folders. Hard links or missing identifiers fall back to paths. Copies, cross-drive moves, replaced files, moved roots and individual files moved outside watched folders may lose their association. Missing roots retain their records.
 
 ### Local catalog backups
 
 After an edit or reading-position save, the library worker schedules a backup check after three seconds, at most hourly. When the latest backup is at least 24 hours old (or none exists), it writes a new SQLite catalog, checks it and replaces the older of two slots beside the live database. These are **library.sqlite.backup-1** and **library.sqlite.backup-2**. They include folder paths, catalog titles, progress, favorites, bookmarks, history and watcher settings. They omit regenerable covers, books, reading lists and interface preferences. They are local recovery copies on the same drive. A short session, disk error or abrupt exit can leave the latest changes outside the snapshots.
 
-To restore, close Folio, copy the entire app data folder somewhere safe and move the live `library.sqlite` and any associated `-wal`, `-shm` or `-journal` files out of that folder. Copy the desired backup into the app data folder as `library.sqlite` and reopen Folio. Keep the originals until you have checked your library.
+To restore, close Selida, copy the entire app data folder somewhere safe and move the live `library.sqlite` and any associated `-wal`, `-shm` or `-journal` files out of that folder. Copy the desired backup into the app data folder as `library.sqlite` and reopen Selida. Keep the originals until you have checked your library.
 
 ## Format evidence and limits
 
@@ -139,7 +141,7 @@ To restore, close Folio, copy the entire app data folder somewhere safe and move
 | EPUB | Two-chapter reflowable EPUB 3 with local JPEG, bookmarks, reflow and continuous scrolling |
 | PDF | Three-page PDFs including a 128 MiB fixture with an unused padding stream |
 
-Folio lists files by extension and selects the decoder from their contents. A ZIP comic named `.cbr` uses the ZIP reader, and a RAR named `.cbz` uses the RAR reader. The library label still reflects the filename. A 7z archive or PDF with a comic extension can also open. Folio leaves the file and its name unchanged. Unknown headers produce an error showing the first eight bytes in hexadecimal.
+Selida lists files by extension and selects the decoder from their contents. A ZIP comic named `.cbr` uses the ZIP reader, and a RAR named `.cbz` uses the RAR reader. The library label still reflects the filename. A 7z archive or PDF with a comic extension can also open. Selida leaves the file and its name unchanged. Unknown headers produce an error showing the first eight bytes in hexadecimal.
 
 Encrypted and multipart archives are unsupported. Solid RAR files can be slower to seek because 7-Zip may need to decode earlier entries before returning the requested page. GIF pages display as still images. Complex PDFs, embedded fonts, very large files and damaged documents need broader testing.
 
@@ -157,7 +159,7 @@ Electron 42.11.18 provides the native picker and a consistent Chromium renderer.
 
 The library uses bundled Manrope (Fontsource Variable 5.3.2) for headings and controls. The portable package includes its SIL Open Font License 1.1 under notices.
 
-The Windows packaging step uses resedit 3.1.1 (MIT, build only) to embed the ten sizes in `branding/folio.ico` into the staged Folio.exe. It checks the saved resources before packaging. The window and library use `branding/folio.png` from the same vector artwork in `branding/folio.svg`.
+The Windows packaging step uses resedit 3.1.1 (MIT, build only) to embed the ten sizes in `branding/selida.ico` into the staged Selida.exe. It checks the saved resources before packaging. The window and library use `branding/selida.png` from the same vector artwork in `branding/selida.svg`.
 
 Exact dependencies are locked in `package-lock.json`. Electron and React use MIT terms, Chromium includes third-party notices, Lucide uses ISC and inherited icon notices, PDF.js 6.5.438 uses Apache-2.0 with separate bundled asset licenses. The MIT wrapper `7zip-bin-full` 26.6.0 supplies 7-Zip 26.06. Its binaries carry LGPL, BSD and unRAR restrictions including restrictions on recreating RAR compression. The Windows package includes notices, matching 7-Zip sources, the executable and DLL. UnRAR restrictions also apply to the fallback decoder. A ZIP-only library would not decode CBR.
 
@@ -175,7 +177,7 @@ The check runs strict type checking, ESLint and Prettier. Core tests cover real 
 
 ### Packaging
 
-Run `npm run package` on Windows x64 after `npm ci`. This requires network access to retrieve the Electron runtime and pinned 7-Zip sources. It builds and smoke-tests the staged executable, then creates and tests `out/Folio-Windows-x64.zip`. The Windows integration test runs the batch launcher in a disposable copy using that ZIP and local substitutes for the two GitHub responses. On Linux x64, `xvfb-run -a npm run package` tests the staged Linux app only. For maintainers, manually dispatch Windows desktop checks on main with the publish option after bumping the version to publish the tested ZIP. Ordinary pushes run checks only. After publication, a separate Windows job downloads the pinned v0.3.2 ZIP, verifies its checksum and runs its real updater against the latest release.
+Run `npm run package` on Windows x64 after `npm ci`. This requires network access to retrieve the Electron runtime and pinned 7-Zip sources. It builds and smoke-tests the staged executable, then creates and tests `out/Selida-Windows-x64.zip`. Windows integration tests exercise the clean Selida launcher, migration from the pinned Folio 0.9.0 ZIP and removal of compatibility aliases on the following Selida update. They use disposable copies and local substitutes for the release responses. The migration ZIP is named `Folio-Windows-x64.zip` for older updaters. On Linux x64, `xvfb-run -a npm run package` tests the staged Linux app only. For maintainers, manually dispatch Windows desktop checks on main with the publish option after bumping the version to publish the tested ZIP. Ordinary pushes run checks only. After publication, a separate Windows job downloads the pinned v0.3.2 ZIP, verifies its checksum and runs its real updater against the latest release.
 
 ### Windows acceptance
 

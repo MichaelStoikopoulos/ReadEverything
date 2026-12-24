@@ -11,14 +11,19 @@ const folder = await mkdtemp(join(tmpdir(), "folio-volumes-"));
 await mkdir(join(folder, "Tie-ins"));
 await writeFile(join(folder, "Tie-ins", "Crossover.cbz"), zipSync(images));
 await mkdir(join(folder, "Guides"));
-const panels = png([], 80, (x, y) =>
-  Math.abs(x - 40) < 3 || Math.abs(y - 60) < 3
-    ? [255, 255, 255]
-    : [x < 40 ? 20 : 200, y < 60 ? 50 : 180, 30],
-);
+const panels = (gap: number) =>
+  png([], 80, (x, y) =>
+    Math.abs(x - 40) < 3 || Math.abs(y - 60) < 3
+      ? [gap, gap, gap]
+      : [x < 40 ? 20 : 200, y < 60 ? 50 : 180, 30],
+  );
 await writeFile(
   join(folder, "Guides", "Sequence.cbz"),
-  zipSync({ "1.png": panels, "2.png": images["1.png"], "3.png": panels }),
+  zipSync({
+    "1.png": panels(255),
+    "2.png": images["1.png"],
+    "3.png": panels(0),
+  }),
 );
 const original = zipSync(
   Object.fromEntries(
@@ -276,6 +281,10 @@ try {
   await guide.click();
   const panel = async (n: number, red: number, green: number) => {
     await page.getByText("Panel " + n + " of 4", { exact: true }).waitFor();
+    assert.equal(
+      await button("Go to panel " + n).getAttribute("aria-current"),
+      "step",
+    );
     assert.deepEqual(
       await page
         .locator(".sheet:last-child canvas")
@@ -285,6 +294,15 @@ try {
       [red, green, 30, 255],
     );
   };
+  await panel(1, 20, 50);
+  await button("Go to panel 4").click();
+  await panel(4, 200, 180);
+  await button("Go to panel 1").click();
+  await panel(1, 20, 50);
+  await key("Escape");
+  await open("Sequence");
+  await key("Enter");
+  await guide.click();
   await panel(1, 20, 50);
   await page.mouse.move(260, 240);
   await page.mouse.wheel(0, 120);
@@ -296,6 +314,7 @@ try {
   await key("ArrowRight");
   await at(1);
   await page.getByText("Full page", { exact: true }).waitFor();
+  assert.equal(await page.locator(".panel-map").count(), 0);
   await key("ArrowLeft");
   await panel(4, 200, 180);
   await button("Manga mode").click();

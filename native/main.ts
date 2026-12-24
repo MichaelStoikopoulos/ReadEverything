@@ -12,13 +12,18 @@ import { Worker } from "node:worker_threads";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+// Keep the existing profile and origin so SQLite, reading lists and preferences
+// survive the display-name change, including custom --user-data-dir profiles.
+const profile = app.getPath("userData");
+app.setName("Selida");
+app.setPath("userData", profile);
 protocol.registerSchemesAsPrivileged([
   {
     scheme: "folio",
     privileges: { standard: true, secure: true, supportFetchAPI: true },
   },
 ]);
-if (process.platform === "win32") app.setAppUserModelId("Folio.Desktop");
+if (process.platform === "win32") app.setAppUserModelId("Selida.Desktop");
 void app.whenReady().then(async () => {
   const origin = "folio://local/";
   const dist = join(app.getAppPath(), "dist");
@@ -60,11 +65,11 @@ void app.whenReady().then(async () => {
   worker.on("exit", () => {
     stopped = true;
     for (const job of pending.values())
-      job.reject(Error("Library stopped. Please restart Folio."));
+      job.reject(Error("Library stopped. Please restart Selida."));
     pending.clear();
   });
   const win = new BrowserWindow({
-    icon: join(dist, "assets/folio.png"),
+    icon: join(dist, "assets/selida.png"),
     show: false,
     width: 1152,
     height: 800,

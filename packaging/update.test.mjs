@@ -8,9 +8,9 @@ const digest =
   "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 test("update only accepts a newer stable release at the expected repository", () => {
   const asset = {
-    name: "Folio-Windows-x64.zip",
+    name: "Selida-Windows-x64.zip",
     browser_download_url:
-      "https://github.com/MichaelStoikopoulos/ReadEverything/releases/download/v0.10.0/Folio-Windows-x64.zip",
+      "https://github.com/MichaelStoikopoulos/ReadEverything/releases/download/v0.10.0/Selida-Windows-x64.zip",
     digest,
   };
   const release = { tag_name: "v0.10.0", assets: [asset] };
@@ -53,8 +53,8 @@ async function setup() {
   ]) {
     await mkdir(join(folder, "resources"), { recursive: true });
     await writeFile(join(folder, "resources", "app"), version);
-    await writeFile(join(folder, "Folio.exe"), version);
-    await writeFile(join(folder, "Update Folio.cmd"), "launcher");
+    await writeFile(join(folder, "Selida.exe"), version);
+    await writeFile(join(folder, "Update Selida.cmd"), "launcher");
     await writeFile(join(folder, version + ".dll"), "data");
     await record(folder);
   }
@@ -64,7 +64,7 @@ async function setup() {
 test("swap in place, remove obsolete packaged files and keep personal files", async () => {
   const { root, work } = await setup();
   await install(root, work);
-  assert.equal(await readFile(join(root, "Folio.exe"), "utf8"), "new");
+  assert.equal(await readFile(join(root, "Selida.exe"), "utf8"), "new");
   assert.equal(await readFile(join(root, "personal.cbr"), "utf8"), "untouched");
   assert.equal((await readdir(root)).includes("old.dll"), false);
   assert.deepEqual(await readdir(work), []);
@@ -73,14 +73,14 @@ test("reject modified installation, conflicting personal file and corrupt staged
   for (const path of [
     "resources/personal.pdf",
     "new.dll",
-    ".folio-update-test/new/Folio.exe",
+    ".folio-update-test/new/Selida.exe",
   ]) {
     const { root, work } = await setup();
     await writeFile(join(root, path), "mine");
     await assert.rejects(install(root, work), /Changed files|personal file/);
     assert.equal(await readFile(join(root, path), "utf8"), "mine");
     if (path !== "new.dll")
-      assert.equal(await readFile(join(root, "Folio.exe"), "utf8"), "old");
+      assert.equal(await readFile(join(root, "Selida.exe"), "utf8"), "old");
   }
 });
 test("restore the installed app when replacement fails mid-update", async () => {
@@ -92,7 +92,7 @@ test("restore the installed app when replacement fails mid-update", async () => 
     }),
     /restored/,
   );
-  for (const item of ["Folio.exe", "resources/app"])
+  for (const item of ["Selida.exe", "resources/app"])
     assert.equal(await readFile(join(root, item), "utf8"), "old");
   assert.equal((await readdir(root)).includes("new.dll"), false);
 });

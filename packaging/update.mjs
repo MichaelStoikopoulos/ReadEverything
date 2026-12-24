@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import { install } from "./install.mjs";
 
 const repo = "MichaelStoikopoulos/ReadEverything";
-const name = "Folio-Windows-x64.zip";
+const name = "Selida-Windows-x64.zip";
 export function newer(release, current) {
   if (
     !/^v\d+\.\d+\.\d+$/.test(release.tag_name) ||
@@ -69,7 +69,7 @@ async function update() {
   const root = resolve(import.meta.dirname, "../..");
   const [action, folder] = process.argv.slice(2);
   if (!/^\.folio-update-\d+-\d+-\d+$/.test(folder))
-    throw Error("Run Update Folio.cmd");
+    throw Error("Run Update Selida.cmd");
   const work = join(root, folder);
   if (!(await lstat(work)).isDirectory()) throw Error("Invalid update folder");
   const stage = join(work, "new");
@@ -78,15 +78,21 @@ async function update() {
   const { version } = JSON.parse(
     await readFile(join(import.meta.dirname, "package.json"), "utf8"),
   );
+  // The old batch file is a managed alias that the next install removes.
+  // Never run an install from that file while cmd.exe is still reading it.
+  if (action === "prepare" && process.execPath.endsWith("\\Folio.exe")) {
+    console.log("Folio is now Selida. Use Update Selida.cmd in this folder.");
+    return 0;
+  }
   if (action === "install") {
-    if (resolve(process.execPath) !== join(runtime, "Folio.exe"))
-      throw Error("Run Update Folio.cmd");
+    if (resolve(process.execPath) !== join(runtime, "Selida.exe"))
+      throw Error("Run Update Selida.cmd");
     cleanupWork = work;
     await mkdir(lock);
     try {
       console.log("Checking installed files and applying the update...");
       await install(root, work);
-      console.log("Folio updated. Open Folio.exe in the same folder.");
+      console.log("Selida updated. Open Selida.exe in the same folder.");
     } finally {
       await rmdir(lock);
     }
@@ -95,7 +101,7 @@ async function update() {
   if (action !== "prepare" || (await readdir(work)).length)
     throw Error("Invalid update folder");
   cleanupWork = work;
-  console.log("Checking GitHub for updates to Folio " + version + "...");
+  console.log("Checking GitHub for updates to Selida " + version + "...");
   const response = await fetch(
     "https://api.github.com/repos/" + repo + "/releases/latest",
     { signal: AbortSignal.timeout(20000) },
@@ -132,7 +138,7 @@ async function update() {
   await mkdir(runtime);
   for (const entry of await readdir(stage)) {
     if (
-      entry === "Folio.exe" ||
+      entry === "Selida.exe" ||
       entry.endsWith(".dll") ||
       entry.endsWith(".bin") ||
       entry === "icudtl.dat"

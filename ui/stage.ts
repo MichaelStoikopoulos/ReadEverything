@@ -1,4 +1,4 @@
-import { panelsFor, panelView } from "./panels.js";
+import { panelsFor, panelView, type Guide } from "./panels.js";
 import { calibrate } from "./calibrate.js";
 import { readError, type Pages } from "./document.js";
 import {
@@ -14,7 +14,7 @@ import {
 export function stage(
   node: HTMLElement,
   pages: Pages,
-  shown: (index: number, group: number[], panel: number, total: number) => void,
+  shown: (index: number, group: number[], panel: number, guide?: Guide) => void,
   failed: (message: string) => void,
 ) {
   let active = true,
@@ -42,7 +42,8 @@ export function stage(
     const previous = node.lastElementChild;
     const order = settings.rtl ? [...indices].reverse() : indices;
     const canvases = order.map((i) => cache.get(i)!);
-    const panels = guided ? panelsFor(canvases[0], settings.rtl) : [];
+    const guide = guided ? panelsFor(canvases[0], settings.rtl) : undefined;
+    const panels = guide?.panels ?? [];
     total = panels.length;
     panel =
       panel < 0
@@ -122,7 +123,7 @@ export function stage(
     }
     current = target;
     dirty = false;
-    shown(current, indices, panel, total);
+    shown(current, indices, panel, guide);
   }
   async function decode(index: number, edge: number) {
     busy = true;
@@ -264,6 +265,14 @@ export function stage(
         for (const animation of node.getAnimations({ subtree: true }))
           animation.finish();
       }
+    },
+    focusPanel(index: number) {
+      if (!guided || target !== current || dirty || index < 0 || index >= total)
+        return;
+      pending.length = 0;
+      panel = index;
+      dirty = true;
+      pump();
     },
     seek(i: number) {
       pending.length = 0;

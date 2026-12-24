@@ -7,9 +7,9 @@ import { RARExtractor } from "unrar-async";
 
 const execute = promisify(execFile);
 const locked =
-  "This comic is password-protected. Folio needs an unencrypted copy.";
+  "This comic is password-protected. Selida needs an unencrypted copy.";
 const multipart =
-  "This comic spans multiple volumes. Folio needs a single-volume copy.";
+  "This comic spans multiple volumes. Selida needs a single-volume copy.";
 function checkProtection(listing: string) {
   if (
     /^(Multivolume|Split Before|Split After) = \+$/m.test(listing) ||

@@ -13,8 +13,8 @@ import {
 import { join } from "node:path";
 
 const manifest = "folio-files.json";
-const launcher = "Update Folio.cmd";
-const required = ["Folio.exe", launcher, "resources"];
+const launcher = "Update Selida.cmd";
+const required = ["Selida.exe", launcher, "resources"];
 
 // Hash entire top-level components, including names. A personal file added
 // inside a managed component must prevent that component from being removed.
@@ -45,11 +45,11 @@ export async function record(folder) {
 
 async function verify(folder) {
   const file = join(folder, manifest);
-  if (!(await lstat(file)).isFile()) throw Error("Invalid Folio file list");
+  if (!(await lstat(file)).isFile()) throw Error("Invalid Selida file list");
   const files = JSON.parse(await readFile(file, "utf8"));
   const names = Object.keys(files);
   if (required.some((name) => !names.includes(name)))
-    throw Error("Incomplete Folio package");
+    throw Error("Incomplete Selida package");
   const existing = new Set(await readdir(folder));
   for (const name of names) {
     if (
@@ -58,7 +58,7 @@ async function verify(folder) {
       name.startsWith(".") ||
       /[\\/:]/.test(name)
     )
-      throw Error("Missing or invalid Folio file: " + name);
+      throw Error("Missing or invalid Selida file: " + name);
     if ((await fingerprint(join(folder, name))) !== files[name])
       throw Error(
         "Changed files detected. Nothing replaced: " + join(folder, name),
@@ -79,7 +79,7 @@ export async function install(root, work, move = rename) {
     if (!Object.hasOwn(old, name) && existing.has(name.toLowerCase()))
       throw Error("A personal file is in the way: " + name);
   }
-  const changed = (name) => name === "Folio.exe" || old[name] !== next[name];
+  const changed = (name) => name === "Selida.exe" || old[name] !== next[name];
   const undo = [];
   async function transfer(from, to, name) {
     const src = join(from, name),

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
-echo Starting Folio from "%CD%"
+echo Starting Selida from "%CD%"
 
 for %%F in (package.json package-lock.json native\main.ts ui\app.tsx) do (
   if not exist "%%F" (
@@ -36,14 +36,14 @@ goto failed
 
 :incomplete
 echo Right-click the downloaded ZIP and choose Extract All into a new folder.
-echo Open the extracted ReadEverything folder and run Start Folio.cmd there.
+echo Open the extracted ReadEverything folder and run Start Selida.cmd there.
 echo Keep the launcher, package.json, package-lock.json, native and ui together.
 for /d %%D in ("ReadEverything*") do (
-  if exist "%%D\Start Folio.cmd" if exist "%%D\package-lock.json" echo Try "%%~fD\Start Folio.cmd"
+  if exist "%%D\Start Selida.cmd" if exist "%%D\package-lock.json" echo Try "%%~fD\Start Selida.cmd"
 )
 
 :failed
-echo Folio could not start. Check the message above.
+echo Selida could not start. Check the message above.
 if /i not "%~1"=="--install-only" pause
 popd
 exit /b 1

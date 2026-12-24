@@ -132,3 +132,48 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.panel-map {
+  position: absolute;
+  right: 20px;
+  bottom: 76px;
+  pointer-events: auto;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #16171a;
+  box-shadow:
+    0 0 0 4px #181a1ef5,
+    0 6px 26px #000b;
+}
+.panel-map canvas {
+  width: 100%;
+  display: block;
+}
+.bars .panel-map button {
+  position: absolute;
+  padding: 0;
+  border-radius: 0;
+  background: #08090ca6;
+  box-shadow: inset 0 0 0 1px #ffffff30;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  overflow: hidden;
+}
+.panel-map button span {
+  background: #111214e6;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.bars .panel-map button:hover,
+.bars .panel-map button:focus-visible {
+  background: #0003;
+  box-shadow: inset 0 0 0 2px white;
+}
+.bars .panel-map button[aria-current] {
+  box-shadow: inset 0 0 0 3px #ffc15e;
+  background: transparent;
+}
+.panel-map button[aria-current] span {
+  color: #121212;
+  background: #ffc15e;
+}

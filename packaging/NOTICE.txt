@@ -1,4 +1,4 @@
-Folio includes Electron (MIT) and Chromium components. See LICENSE and
+Selida includes Electron (MIT) and Chromium components. See LICENSE and
 LICENSES.chromium.html in the application folder. Additional license texts
 are in notices and resources/app/node_modules.
 
