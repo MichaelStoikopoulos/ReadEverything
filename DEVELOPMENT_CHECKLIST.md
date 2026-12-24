@@ -86,6 +86,8 @@ Checked items have evidence below. Combined items remain open when a component s
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Numbered releases Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51563804714) | Passed | Both packaged suites, ZIP, update integration and public upgrade from v0.3.2 to v0.6.2. |
+| Numbered releases Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 30 tests plus packaged suites. Opened an actual ZIP comic with a dotted T01 filename, checked both search forms and stable Home geometry, and verified unchanged bytes. Repeated the desktop test with a 640 × 480 archive grid after adding explicit cover scrolling. |
 | Display titles Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51561787887) | Passed | Packaged desktop suites including the three layout widths, ZIP and public in-place update from v0.3.2 to v0.6.1. |
 | Display titles Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 29 tests plus both packaged desktop suites. Compared short, structured and long titles at 480, 960 and 1920 px. Verified editing, search, reset, unchanged CBR bytes and persistence across a supported move. |
 | Phase 5 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51422650640) | Passed | Packaged Folio.exe, both desktop suites, ZIP, in-place update integration and live upgrade from v0.3.2 to public v0.6.0. |
