@@ -112,9 +112,16 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Offer opt-in local panel reading with backward navigation, manga order and full-page fallback.
 - [ ] Evaluate split accuracy on a varied personal collection and measure sustained memory use on Windows.
 
+## Selida 1.0
+- [x] Display the new name and gold Σ book in the app, preserving the existing Folio profile and local origin.
+- [x] Highlight the current panel on a clickable page map with controls visible.
+- [x] Exercise light and dark gutters, manga order, direct jumps and whole-page fallback.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Selida 1.0 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51615355911) | Passed | 33 tests, three packaged suites, icon verification, both ZIPs, staged migration from 0.9.0, alias removal and live public upgrade from 0.3.2 followed by the new updater check. |
+| Selida 1.0 Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 33 tests and three desktop suites. Also opened the same isolated account with packaged Folio 0.9.0 then Selida 1.0.0, verifying the list, page 3 and bookmark persisted. |
 | v0.9.0 Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51612270130) | Passed | 33 tests and three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.9.0. |
 | v0.9.0 Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 33 tests and three packaged suites. Verified panel pixels on generated CBZ pages, wheel and keyboard traversal, opt-in on reopen, font and layout checks. |
 | Repeat scan Linux x64 | Seven timed Library.scan() calls after one initial scan of 1,000 three-page generated CBZs on local temporary storage, in-memory SQLite | Measured | Median 102 ms before and 56 ms after batching. Excludes file generation, thumbnails, presentation and watcher delays. |
