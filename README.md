@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.6.1 adds automatic and editable book titles and keeps Continue reading at a consistent height when switching books.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.6.2 expands automatic display titles for dot-separated manga and comic filenames.
 
 Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
@@ -43,7 +43,7 @@ Home includes up to eight folder shortcuts and twelve recent additions. With one
 
 ## Display titles
 
-Folio shows `2013_10---INFINITY---01 (Jonathan Hickman)` as **Infinity** with **Issue 01 · Jonathan Hickman · 2013** on Home. It recognizes explicit issue numbers (`#01`, `---01`, `Issue 01`) and volume markers (`Vol.`, `Volume`, `Tome`). Bare numbers stay in the title. Long headings use up to two lines. Hover over the heading to see the original name.
+Folio shows `2013_10---INFINITY---01 (Jonathan Hickman)` as **Infinity** with **Issue 01 · Jonathan Hickman · 2013** on Home. It recognizes explicit issue numbers (`#01`, `---01`, `Issue 01`) and volume or chapter markers (`V03`, `Vol.`, `Volume`, `T01`, `Tome`, `Ch.`, `Chapter`). For example, `Choujin.X.T01.FRENCH.CBZ.eBook-Paprika+` displays as **Choujin X · Tome 01**. Folio only removes recognized trailing release tags when it finds a numbered title. Ambiguous names may still need manual editing. Bare numbers stay in the title. Long headings use up to two lines. Hover over the heading to see the original name.
 
 Choose **… → Book details → Edit title** to replace the entire display label for one book. Choose **Use automatic title** to reset it. Overrides live in the local SQLite catalog. You can search by the displayed label or original filename stem. The original files and their natural folder order stay unchanged.
 

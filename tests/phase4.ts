@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import { extended, novel } from "./formats.js";
 import { zipSync, strToU8 } from "fflate";
 const folder = await extended();
+const dotted = "Choujin.X.T01.FRENCH.CBZ.eBook-Paprika+";
+const zipBook = await readFile(join(folder, "Panels.zip"));
+await writeFile(join(folder, dotted + ".cbz"), zipBook);
 const rawName = "2013_10---INFINITY---01 (Jonathan Hickman)";
 const longName =
   "A very long title with more than enough words to fill several lines of the featured book heading in a wide window";
@@ -136,7 +139,7 @@ try {
   await button("Shortcuts").click();
   await page.getByLabel("Next page shortcut").selectOption("N");
   await button("Close settings").click();
-  for (const name of [longName, "Infinity · Issue 01"]) {
+  for (const name of ["Choujin X · Tome 01", longName, "Infinity · Issue 01"]) {
     await title(name).click();
     await page.locator(".sheet canvas").first().waitFor();
     await key("Escape");
@@ -234,11 +237,28 @@ try {
     await page.locator(".feature h1").filter({ hasText: longName }).waitFor();
     assert.deepEqual(await geometry(), baseline);
     await page.screenshot({ path: join(profile, "long-" + width + ".png") });
+    await button("Next featured book").click();
+    await page
+      .locator(".feature h1")
+      .filter({ hasText: "Choujin X" })
+      .waitFor();
+    await page
+      .locator(".feature-meta")
+      .filter({ hasText: "Tome 01" })
+      .waitFor();
+    assert.deepEqual(await geometry(), baseline);
+    await button("Previous featured book").click();
     await button("Previous featured book").click();
     await button("Previous featured book").click();
     await page.locator(".feature h1").filter({ hasText: "Seven" }).waitFor();
   }
   await page.setViewportSize({ width: 1280, height: 800 });
+  for (const query of [dotted, "Choujin X"]) {
+    await page.getByRole("searchbox").fill(query);
+    await title("Choujin X · Tome 01").waitFor();
+  }
+  await page.getByRole("searchbox").fill("");
+  assert.deepEqual(await readFile(join(folder, dotted + ".cbz")), zipBook);
   await button("Actions for Infinity · Issue 01").click();
   await button("Book details").click();
   await button("Edit title").click();

@@ -439,3 +439,29 @@ test("separate issue information from the display title without losing ambiguous
     "My edition",
   );
 });
+
+test("numbered releases use common conventions across series, formats and languages", () => {
+  for (const [name, label] of [
+    ["Choujin.X.T01.FRENCH.CBZ.eBook-Paprika+", "Choujin X · Tome 01"],
+    [
+      "Les.Cités.Obscures.T12.FRENCH.PDF.eBook-Atelier",
+      "Les Cités Obscures · Tome 12",
+    ],
+    ["Another_Series_v03_ENGLISH_Digital-Team9", "Another Series · Volume 03"],
+    ["Night.Signal.Vol.07.CBR", "Night Signal · Volume 07"],
+    ["Blue.Sky.Ch.12.5.Digital", "Blue Sky · Chapter 12.5"],
+    ["3.14.T02", "3.14 · Tome 02"],
+    ["Dr. Stone T05", "Dr. Stone · Tome 05"],
+    ["Spider-Man #004", "Spider-Man · Issue 004"],
+    ["Spider-Man - The Return", "Spider-Man - The Return"],
+    ["A.T01.The.Return", "A.T01.The.Return"],
+    ["A.B.C.", "A.B.C."],
+    ["The French", "The French"],
+  ]) {
+    assert.equal(bookTitle({ name }).label, label, name);
+    assert.equal(
+      bookTitle({ name, customTitle: "My own title" }).label,
+      "My own title",
+    );
+  }
+});
