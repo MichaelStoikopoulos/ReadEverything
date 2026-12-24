@@ -474,6 +474,58 @@ footer small {
   margin: 0;
   height: 32px;
 }
+/* Align markers with the slider thumb centers, above its drag path. */
+.mark-rail {
+  position: absolute;
+  inset: auto 8px calc(50% + 9px);
+  pointer-events: none;
+}
+.mark-rail button {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  padding: 0;
+  width: 20px;
+  height: 18px;
+  pointer-events: auto;
+  color: #efb85d;
+}
+.mark-rail button:hover {
+  color: #ffe4a8;
+  z-index: 1;
+}
+.bars .mark-rail svg,
+.mark-list svg {
+  width: 14px;
+  height: 14px;
+}
+.mark-list {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  color: #efb85d;
+  background: #efb85d14;
+  border-radius: 6px;
+}
+.mark-list select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.mark-list:hover {
+  background: #efb85d28;
+}
+.mark-list:focus-within {
+  outline: 2px solid currentColor;
+}
+.bars button[aria-label="Bookmark page"][aria-pressed="true"] {
+  color: #efb85d;
+  background: #efb85d14;
+}
 .preview {
   position: absolute;
   bottom: 54px;

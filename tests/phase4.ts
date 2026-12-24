@@ -116,6 +116,9 @@ try {
       document.querySelector<HTMLImageElement>(".prose img")?.naturalWidth ===
       90,
   );
+  await page.locator(".mark-rail button").click();
+  assert.equal(await position.inputValue(), offset);
+  await button("Reading settings").click();
   await page.getByLabel("Bookmarks", { exact: true }).selectOption(offset);
   await page.waitForFunction(
     (value) =>

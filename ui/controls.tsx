@@ -1,3 +1,4 @@
+import { Timeline } from "./timeline.js";
 import { profiles, type Profile } from "./profiles.js";
 import { useEffect, useRef, useState } from "react";
 import type { Pages } from "./document.js";
@@ -201,10 +202,14 @@ export function Options({
 }
 
 export function Progress({
+  marks,
+  jump,
   pages,
   index,
   seek,
 }: {
+  marks: number[];
+  jump: (page: number) => void;
   pages: Pages;
   index: number;
   seek: (i: number) => void;
@@ -242,7 +247,12 @@ export function Progress({
     };
   }, [at, pages]);
   return (
-    <div className="timeline">
+    <Timeline
+      marks={marks}
+      count={pages.count}
+      label={(n) => "Page " + (n + 1)}
+      jump={jump}
+    >
       {at !== null && (
         <div
           className="preview"
@@ -298,6 +308,6 @@ export function Progress({
           else seek(i);
         }}
       />
-    </div>
+    </Timeline>
   );
 }

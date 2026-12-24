@@ -1,3 +1,4 @@
+import { Timeline } from "./timeline.js";
 import { bookTitle } from "./title.js";
 import { useEffect, useLayoutEffect, useRef, useState, memo } from "react";
 import {
@@ -356,11 +357,20 @@ export function Ebook({
           </button>
           <button
             disabled={!pub}
+            title={
+              data.marks.includes(progress.offset)
+                ? "Remove bookmark"
+                : "Bookmark page"
+            }
             aria-label="Bookmark page"
             aria-pressed={data.marks.includes(progress.offset)}
             onClick={() => edit({ kind: "bookmark", page: pos.current })}
           >
-            <Bookmark />
+            <Bookmark
+              fill={
+                data.marks.includes(progress.offset) ? "currentColor" : "none"
+              }
+            />
           </button>
           <button
             aria-label="Reading settings"
@@ -485,14 +495,25 @@ export function Ebook({
             <output>
               {s.continuous ? "Scroll" : progress.page + " / " + progress.count}
             </output>
-            <input
-              aria-label="Book position"
-              type="range"
-              min={0}
-              max={pub.length - 1}
-              value={progress.offset}
-              onChange={(e) => seek(+e.target.value)}
-            />
+            <Timeline
+              count={pub.length}
+              marks={data.marks}
+              label={(n) => Math.round((100 * (n + 1)) / pub.length) + "%"}
+              jump={(n) => {
+                seek(n);
+                setMenu(false);
+                frame.current?.focus();
+              }}
+            >
+              <input
+                aria-label="Book position"
+                type="range"
+                min={0}
+                max={pub.length - 1}
+                value={progress.offset}
+                onChange={(e) => seek(+e.target.value)}
+              />
+            </Timeline>
             <small>{percent}%</small>
             <button aria-label="Next page" onClick={() => turn(1)}>
               <ChevronRight />

@@ -178,6 +178,11 @@ export function Reader({
     if (document.fullscreenElement) void document.exitFullscreen();
     exit(player.current?.position() ?? current);
   }
+  function jump(page: number) {
+    player.current?.seek(page);
+    options(false);
+    frame.current?.focus();
+  }
   const last = count > 0 && group.at(-1) === count - 1 && !error;
   function turn(d: number) {
     if (d > 0 && last && player.current?.settledAt(current)) {
@@ -398,7 +403,11 @@ export function Reader({
             <Heart fill={reading.favorite ? "currentColor" : "none"} />
           </button>
           <button
-            title="Bookmark page"
+            title={
+              reading.marks.includes(current)
+                ? "Remove bookmark"
+                : "Bookmark page"
+            }
             aria-label="Bookmark page"
             disabled={current < 0}
             aria-pressed={reading.marks.includes(current)}
@@ -475,11 +484,7 @@ export function Reader({
               }
             }}
             marks={reading.marks}
-            jump={(page) => {
-              player.current?.seek(page);
-              options(false);
-              frame.current?.focus();
-            }}
+            jump={jump}
           />
         )}
         {pages && (
@@ -501,6 +506,8 @@ export function Reader({
               / {count}
             </output>
             <Progress
+              marks={reading.marks}
+              jump={jump}
               pages={pages}
               index={Math.max(0, current)}
               seek={(i) => player.current?.seek(i)}

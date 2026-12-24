@@ -34,6 +34,19 @@ export async function libraryChecks(
   await page
     .locator('button[aria-label="Bookmark page"][aria-pressed=true]')
     .waitFor();
+  await action("Previous page").click();
+  await page.locator(".sheet canvas[data-index='0']").waitFor();
+  await action("Bookmark page").click();
+  const jumps = page.getByLabel("Jump to bookmark", { exact: true });
+  await jumps.locator("option[value='0']").waitFor({ state: "attached" });
+  await action("Go to Page 2").click();
+  await page.locator(".sheet canvas[data-index='1']").waitFor();
+  await jumps.selectOption("0");
+  await page.locator(".sheet canvas[data-index='0']").waitFor();
+  await action("Bookmark page").click();
+  await action("Go to Page 1").waitFor({ state: "detached" });
+  await action("Go to Page 2").click();
+  await page.locator(".sheet canvas[data-index='1']").waitFor();
   await page.keyboard.press("Escape");
   await filter.selectOption("Favorites");
   await title("New arrival").waitFor();

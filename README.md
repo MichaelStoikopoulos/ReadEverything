@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.7.0 adds a magnifier, thumbnail overview, reading profiles and next-volume navigation for comics and PDFs.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.7.1 adds clickable bookmarks to the reader progress bar.
 
 Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
@@ -55,7 +55,7 @@ Choose one or more folders or drop folders into the library. Folio shows the ori
 - Sort by natural title, newest addition, recent reading or progress. In the folder view, collections stay first and use their highest matching book value. Existing files discovered together have the same date added.
 - **Continue reading** shows unfinished titles. **Recently read** shows books opened since upgrading, ordered by the last displayed page time. Opening the final page sets Completed. Reading an earlier page resumes Reading.
 - Right-click a book or use its **…** button to open it, toggle favorites, mark read or unread, jump to bookmarks or show the original in its folder. Mark unread resets the resume page. It keeps bookmarks, favorites and history.
-- In the reader, click the heart to favorite the book and the bookmark icon to save or remove the current page. Open **Reading settings → Bookmarks** to jump to a saved page.
+- In the reader, click the heart to favorite the book and the bookmark icon to save or remove the current page. A gold marker appears above the progress bar. Click it to jump back, or use the gold bookmark count beside the bar to choose from all saved positions, even when markers overlap. Comics and PDFs show page numbers. EPUBs show percentages and remember the passage across font changes. **Reading settings → Bookmarks** also works.
 
 With watching enabled, native filesystem watchers wait for 850 ms of quiet before a background scan. A periodic 90-second scan and the manual refresh button reconcile missed changes. A partial file may show a temporary error until another write triggers a retry. Changes received while reading are applied on return to the shelf. During a scan the worker checks the selected trees again. Only nearby tiles and changed covers need rendering. Large collections (over 80 items) use a window of rows around the viewport.
 
