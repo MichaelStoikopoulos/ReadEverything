@@ -16,7 +16,11 @@ function vint(n: number): Buffer {
     ? Buffer.from([n])
     : Buffer.concat([Buffer.from([n | 128]), vint(n >>> 7)]);
 }
-export function png(color: number[], width = 80) {
+export function png(
+  color: number[],
+  width = 80,
+  pixel?: (x: number, y: number) => number[],
+) {
   const be = (n: number) => int(n).reverse();
   function chunk(name: string, data = Buffer.alloc(0) as Buffer) {
     const body = Buffer.concat([Buffer.from(name), data]);
@@ -29,7 +33,23 @@ export function png(color: number[], width = 80) {
       "IHDR",
       Buffer.concat([be(width), be(120), Buffer.from([8, 2, 0, 0, 0])]),
     ),
-    chunk("IDAT", deflateSync(Buffer.concat(Array(120).fill(row)))),
+    chunk(
+      "IDAT",
+      deflateSync(
+        Buffer.concat(
+          pixel
+            ? Array.from({ length: 120 }, (_, y) =>
+                Buffer.from([
+                  0,
+                  ...Array.from({ length: width }, (_, x) =>
+                    pixel(x, y),
+                  ).flat(),
+                ]),
+              )
+            : Array(120).fill(row),
+        ),
+      ),
+    ),
     chunk("IEND"),
   ]);
 }

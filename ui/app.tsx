@@ -30,7 +30,6 @@ import { Grid } from "./grid.js";
 import type { Reading, Change, Book, Folder as Collection } from "../shared.js";
 import { Home, Sidebar, Cover, samples, shortcuts, progress } from "./home.js";
 import "@fontsource-variable/manrope";
-import "@fontsource-variable/cormorant-garamond";
 import { Ebook } from "./ebook.js";
 import { Reader } from "./reader.js";
 import "./style.css";

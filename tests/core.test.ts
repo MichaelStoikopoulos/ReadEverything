@@ -550,3 +550,23 @@ test("catalog backup reopens independently, retains marks and skips covers", asy
   assert.equal(saved.manage({ kind: "list" }).covers, 0);
   saved.close();
 });
+
+import { detectPanels } from "../ui/panels.js";
+test("guided reading splits tiers before columns and rejects weak gaps", () => {
+  const ink = new Uint8Array(10000).fill(1);
+  assert.deepEqual(detectPanels(ink, 100, 100, false), []);
+  ink.fill(0, 4800, 5200);
+  for (let y = 52; y < 100; y++) ink.fill(0, y * 100 + 48, y * 100 + 52);
+  const order = detectPanels(ink, 100, 100, true);
+  assert.deepEqual(
+    order.map((r) => [r.x, r.y]),
+    [
+      [0, 0],
+      [0.5, 0.5],
+      [0, 0.5],
+    ],
+  );
+  ink.fill(0);
+  for (let y = 5; y < 99; y += 10) ink.fill(1, y * 100, y * 100 + 30);
+  assert.deepEqual(detectPanels(ink, 100, 100, false), []);
+});

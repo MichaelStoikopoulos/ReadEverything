@@ -10,6 +10,16 @@ import { PDFDocument } from "pdf-lib";
 const folder = await mkdtemp(join(tmpdir(), "folio-volumes-"));
 await mkdir(join(folder, "Tie-ins"));
 await writeFile(join(folder, "Tie-ins", "Crossover.cbz"), zipSync(images));
+await mkdir(join(folder, "Guides"));
+const panels = png([], 80, (x, y) =>
+  Math.abs(x - 40) < 3 || Math.abs(y - 60) < 3
+    ? [255, 255, 255]
+    : [x < 40 ? 20 : 200, y < 60 ? 50 : 180, 30],
+);
+await writeFile(
+  join(folder, "Guides", "Sequence.cbz"),
+  zipSync({ "1.png": panels, "2.png": images["1.png"], "3.png": panels }),
+);
 const original = zipSync(
   Object.fromEntries(
     Array.from({ length: 27 }, (_, n) => [
@@ -257,6 +267,59 @@ try {
     await readFile(join(folder, "Volume 1.cbz")),
     Buffer.from(original),
   );
+  await page.getByRole("searchbox").fill("Sequence");
+  await open("Sequence");
+  await at(0);
+  await key("Enter");
+  const guide = button("Guided reading");
+  assert.equal(await guide.getAttribute("aria-pressed"), "false");
+  await guide.click();
+  const panel = async (n: number, red: number, green: number) => {
+    await page.getByText("Panel " + n + " of 4", { exact: true }).waitFor();
+    assert.deepEqual(
+      await page
+        .locator(".sheet:last-child canvas")
+        .evaluate((el: HTMLCanvasElement) =>
+          Array.from(el.getContext("2d")!.getImageData(10, 10, 1, 1).data),
+        ),
+      [red, green, 30, 255],
+    );
+  };
+  await panel(1, 20, 50);
+  await page.mouse.move(260, 240);
+  await page.mouse.wheel(0, 120);
+  await panel(2, 200, 50);
+  await key("ArrowRight");
+  await panel(3, 20, 180);
+  await key("ArrowRight");
+  await panel(4, 200, 180);
+  await key("ArrowRight");
+  await at(1);
+  await page.getByText("Full page", { exact: true }).waitFor();
+  await key("ArrowLeft");
+  await panel(4, 200, 180);
+  await button("Manga mode").click();
+  await panel(1, 200, 50);
+  await guide.click();
+  assert.equal(
+    await page
+      .locator(".sheet:last-child canvas")
+      .evaluate((el: HTMLCanvasElement) => el.width),
+    80,
+  );
+  await guide.click();
+  await key("End");
+  await at(2);
+  await panel(1, 200, 50);
+  for (let i = 0; i < 3; i++) await key("ArrowLeft");
+  await panel(4, 20, 180);
+  await key("ArrowLeft");
+  await button("Return to library").click();
+  await open("Sequence");
+  await key("Enter");
+  assert.equal(await guide.getAttribute("aria-pressed"), "false");
+  await key("Escape");
+  console.log("Guided panel order, wheel, fallback, manga and opt-in passed");
   assert.deepEqual(errors, []);
 } finally {
   await app.close();

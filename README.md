@@ -1,6 +1,6 @@
 # Folio
 
-An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.8.1 lets you choose between the next book in a reading list and the next volume in its folder. Folio opens maximized. Use Restore Down for a smaller window or F11 in the reader for fullscreen.
+An offline desktop reader for comics, PDFs and reflowable EPUBs. Version 0.9.0 adds optional guided reading, lighter library scans, rotating local catalog backups and Manrope titles. Folio opens maximized. Use Restore Down for a smaller window or F11 in the reader for fullscreen.
 
 Folio uses the gold open book in the library, window and Windows executable. If a pinned shortcut keeps the old icon after updating, close Folio, unpin the shortcut, launch the updated Folio.exe and pin it again.
 
@@ -98,6 +98,12 @@ Click a book to open it. Click the page to show or hide controls. Enter reveals 
 
 The circular lens magnifies the currently rendered image 2.5×. Resolution depends on the source and page render. Overview renders 12 previews per batch from local pages. Use the arrows to browse, or the range slider for books longer than 24 pages. Switching batches leaves your reading position unchanged. Previews respect rotation, crop and manga direction. Solid RAR files can be slower to preview.
 
+### Guided reading (optional)
+
+In a comic or PDF, click the page to reveal the toolbar, then click **Guided reading** beside Page overview. The footer shows the panel number or **Full page**. Use normal turns (wheel, arrows, Space or footer buttons) to advance through panels and across pages. Backward turns land on the previous page’s last panel. Manga mode reads columns right to left within a tier. Toggle the same button to restore the previous layout. Changing layout, alignment, margin or fit also exits guided mode.
+
+Guided reading starts off each time a book opens. Resume, bookmarks, previews and the slider use whole pages. Panel changes are instant, without animated zoom. Analysis runs locally on a reduced copy of the calibrated page. It looks for straight light gutters separating dense artwork, with a maximum of 16 panels. When no split is found Folio shows the whole page. Overlapping panels, dark gutters, lettering and irregular artwork can cause missed or incorrect cuts. Toggle off to check the original layout.
+
 ### Finishing a volume
 
 Turn forward once more after reaching the final page or spread. Choose **Continue reading list**, **Next volume**, **Read again** or **Return to library**. Close the dialog to stay on the last page. For hands-free continuation after that final turn, enable **Settings → Reading → Auto-open next volume**. This is off by default. Opening the next book respects your resume setting and keeps fullscreen active.
@@ -115,6 +121,12 @@ Click the page or press Enter on the canvas to reveal the controls. Open the sli
 - **Rotation** turns pages in 90° increments. **Trim white edges** estimates near-white borders and crops up to 20% per edge for display. Turn it off if pale content is clipped. Neither option rewrites the book.
 
 The current page is saved after it renders. Roots, reading state, bookmarks and cached thumbnails live in `library.sqlite` in Electron's userData directory (normally `%APPDATA%\folio` on Windows). Existing path-based positions are imported on discovery. Open your original library once after upgrading before moving books. On supported filesystems Folio uses device, file ID and birth time to recognize same-volume moves within indexed folders. Hard links or missing identifiers fall back to paths. Copies, cross-drive moves, replaced files, moved roots and individual files moved outside watched folders may lose their association. Missing roots retain their records.
+
+### Local catalog backups
+
+After an edit or reading-position save, the library worker schedules a backup check after three seconds, at most hourly. When the latest backup is at least 24 hours old (or none exists), it writes a new SQLite catalog, checks it and replaces the older of two slots beside the live database. These are **library.sqlite.backup-1** and **library.sqlite.backup-2**. They include folder paths, catalog titles, progress, favorites, bookmarks, history and watcher settings. They omit regenerable covers, books, reading lists and interface preferences. They are local recovery copies on the same drive. A short session, disk error or abrupt exit can leave the latest changes outside the snapshots.
+
+To restore, close Folio, copy the entire app data folder somewhere safe and move the live `library.sqlite` and any associated `-wal`, `-shm` or `-journal` files out of that folder. Copy the desired backup into the app data folder as `library.sqlite` and reopen Folio. Keep the originals until you have checked your library.
 
 ## Format evidence and limits
 
@@ -141,9 +153,9 @@ Electron 42.11.18 provides the native picker and a consistent Chromium renderer.
 
 - `native/main.ts` serves only bundled assets, permits fullscreen for the local window, blocks other permission requests, navigation, popups and network loads, and checks IPC senders. An isolated preload exposes typed library and reading operations. The renderer cannot supply arbitrary filesystem paths.
 - `native/worker.ts` runs scans, Node SQLite persistence and archive requests off the window thread. The library skips symbolic links and checks resolved paths before reads. The application never writes to the original books.
-- `ui/document.ts` adapts comics and PDFs to a common page interface. Two concurrent cover jobs, a current spread and adjacent pairs and coalesced navigation bound routine work. `ui/layout.ts` calculates page pairs and dimensions. `ui/stage.ts` keeps the outgoing frame until the replacement is ready. A charcoal shelf, pale blue accents, compact Lucide controls and a separate black reading surface keep artwork central. Reference screenshots are design guidance only.
+- `ui/document.ts` adapts comics and PDFs to a common page interface. The grid skips redundant row updates and the library checks up to 16 file stats per directory batch. The reader prioritizes the current spread and preloads nearby pages, including up to two pages in the direction of single-page travel. Its 96 MiB pixel budget covers cached page canvases only. Transitions, panel crops, temporary decodes and runtime memory are additional. `ui/layout.ts` calculates page pairs and dimensions. `ui/stage.ts` keeps the outgoing frame until the replacement is ready. A charcoal shelf, pale blue accents, compact Lucide controls and a separate black reading surface keep artwork central. Reference screenshots are design guidance only.
 
-The library uses bundled Manrope (Fontsource Variable 5.3.2) and Cormorant Garamond (5.3.1). Both use the SIL Open Font License 1.1. The portable package includes their licenses under notices.
+The library uses bundled Manrope (Fontsource Variable 5.3.2) for headings and controls. The portable package includes its SIL Open Font License 1.1 under notices.
 
 The Windows packaging step uses resedit 3.1.1 (MIT, build only) to embed the ten sizes in `branding/folio.ico` into the staged Folio.exe. It checks the saved resources before packaging. The window and library use `branding/folio.png` from the same vector artwork in `branding/folio.svg`.
 

@@ -1,3 +1,4 @@
+import { panelsFor, panelView } from "./panels.js";
 import { calibrate } from "./calibrate.js";
 import { readError, type Pages } from "./document.js";
 import {
@@ -13,7 +14,7 @@ import {
 export function stage(
   node: HTMLElement,
   pages: Pages,
-  shown: (index: number, group: number[]) => void,
+  shown: (index: number, group: number[], panel: number, total: number) => void,
   failed: (message: string) => void,
 ) {
   let active = true,
@@ -23,6 +24,9 @@ export function stage(
     hint = 1,
     dirty = true;
   let settings = defaults;
+  let guided = false,
+    panel = 0,
+    total = 0;
   const cache = new Map<number, HTMLCanvasElement>(),
     broken = new Map<number, string>();
   const solo = new Set<number>();
@@ -38,6 +42,13 @@ export function stage(
     const previous = node.lastElementChild;
     const order = settings.rtl ? [...indices].reverse() : indices;
     const canvases = order.map((i) => cache.get(i)!);
+    const panels = guided ? panelsFor(canvases[0], settings.rtl) : [];
+    total = panels.length;
+    panel =
+      panel < 0
+        ? Math.max(0, total - 1)
+        : Math.min(panel, Math.max(0, total - 1));
+    if (total) canvases[0] = panelView(canvases[0], panels[panel]);
     const view = { width: node.clientWidth, height: node.clientHeight };
     const box = geometry(
       canvases.map((c) => ({
@@ -111,7 +122,7 @@ export function stage(
     }
     current = target;
     dirty = false;
-    shown(current, indices);
+    shown(current, indices, panel, total);
   }
   async function decode(index: number, edge: number) {
     busy = true;
@@ -142,8 +153,21 @@ export function stage(
     while (pending.length) {
       const indices = group(target);
       if (indices.length === 2 && !indices.every(known)) break;
-      const next = step(indices, pages.count, pending.shift()!);
+      if (guided && dirty) break;
+      const delta = pending.shift()!;
+      if (
+        guided &&
+        !broken.has(target) &&
+        panel + delta >= 0 &&
+        panel + delta < total
+      ) {
+        panel += delta;
+        dirty = true;
+        break;
+      }
+      const next = step(indices, pages.count, delta);
       if (!indices.includes(next)) {
+        panel = guided && delta < 0 ? -1 : 0;
         target = next;
         dirty = true;
       }
@@ -183,6 +207,10 @@ export function stage(
         failed(broken.get(target)!);
         dirty = false;
       } else paint(indices);
+      if (guided && pending.length) {
+        requestAnimationFrame(pump);
+        return;
+      }
     }
     const next = wanted.find((i) => !known(i));
     if (next === undefined || busy) return;
@@ -198,11 +226,33 @@ export function stage(
     // A seek can be in flight while the old last page is still on screen.
     settledAt: (index: number) =>
       current === index && target === index && !dirty && !pending.length,
-    configure(s: Settings) {
-      const redraw = (Object.keys(defaults) as (keyof Settings)[]).some(
-        (key) =>
-          key !== "turnSpeed" && key !== "animate" && s[key] !== settings[key],
-      );
+    configure(input: Settings, guide = false) {
+      const modeChanged = guided !== guide;
+      guided = guide;
+      const s: Settings = guided
+        ? {
+            ...input,
+            layout: "Single",
+            fit: "Whole page",
+            align: "Center",
+            margin: 0,
+          }
+        : input;
+      if (
+        modeChanged ||
+        settings.rotation !== s.rotation ||
+        settings.crop !== s.crop ||
+        settings.rtl !== s.rtl
+      )
+        panel = 0;
+      const redraw =
+        modeChanged ||
+        (Object.keys(defaults) as (keyof Settings)[]).some(
+          (key) =>
+            key !== "turnSpeed" &&
+            key !== "animate" &&
+            s[key] !== settings[key],
+        );
       if (settings.rotation !== s.rotation || settings.crop !== s.crop) {
         cache.clear();
         solo.clear();
@@ -217,6 +267,7 @@ export function stage(
     },
     seek(i: number) {
       pending.length = 0;
+      panel = 0;
       hint = i >= target ? 1 : -1;
       target = i;
       dirty = true;

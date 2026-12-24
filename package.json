@@ -1,11 +1,10 @@
 {
   "name": "folio",
   "private": true,
-  "version": "0.8.1",
+  "version": "0.9.0",
   "main": "dist/native/main.js",
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/cormorant-garamond": "5.3.1",
     "@fontsource-variable/manrope": "5.3.2",
     "7zip-bin-full": "^26.6.0",
     "image-size": "^2.4.0",

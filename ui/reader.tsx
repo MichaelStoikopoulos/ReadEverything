@@ -6,6 +6,7 @@ import { loadPrefs, hotkey } from "./preferences.js";
 import { useEffect, useRef, useState } from "react";
 import {
   Grid2X2,
+  PanelsTopLeft,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
@@ -55,6 +56,8 @@ export function Reader({
   const [pages, setPages] = useState<Pages>();
   const [current, show] = useState(-1),
     [group, setGroup] = useState<number[]>([]);
+  const [guided, guide] = useState(false);
+  const [panel, setPanel] = useState({ index: 0, total: 0 });
   const [finished, finish] = useState(false);
   const [overview, browse] = useState(false);
   const [controls, toggle] = useState(false),
@@ -97,7 +100,8 @@ export function Reader({
         player.current = stage(
           surface.current!,
           doc,
-          (i, visible) => {
+          (i, visible, index, total) => {
+            setPanel({ index, total });
             fail("");
             show(i);
             setGroup(visible);
@@ -127,8 +131,8 @@ export function Reader({
     } catch {
       warn("Settings not saved");
     }
-    player.current?.configure(s);
-  }, [s, pages, custom, own, profile]);
+    player.current?.configure(s, guided);
+  }, [s, pages, custom, own, profile, guided]);
   useEffect(() => {
     if (pages) player.current?.seek(Math.min(book.position, pages.count - 1));
   }, [pages, book]);
@@ -184,7 +188,11 @@ export function Reader({
     options(false);
     frame.current?.focus();
   }
-  const last = count > 0 && group.at(-1) === count - 1 && !error;
+  const last =
+    panel.index + 1 >= panel.total &&
+    count > 0 &&
+    group.at(-1) === count - 1 &&
+    !error;
   function turn(d: number) {
     if (d > 0 && last && player.current?.settledAt(current)) {
       if (current !== count - 1) player.current.seek(count - 1);
@@ -321,7 +329,8 @@ export function Reader({
           const factor = e.deltaMode ? 40 : 1;
           if (
             sheet &&
-            (s.fit === "Custom" || e.currentTarget.classList.contains("pan"))
+            ((!guided && s.fit === "Custom") ||
+              e.currentTarget.classList.contains("pan"))
           ) {
             const horizontal = sheet.scrollHeight <= sheet.clientHeight;
             sheet.scrollBy(
@@ -441,9 +450,25 @@ export function Reader({
             <Grid2X2 />
           </button>
           <button
+            aria-label="Guided reading"
+            title={
+              guided ? "Return to full pages" : "Guided reading · follow panels"
+            }
+            aria-pressed={guided}
+            disabled={!pages}
+            onClick={() => {
+              options(false);
+              guide(!guided);
+              frame.current?.focus();
+            }}
+          >
+            <PanelsTopLeft />
+          </button>
+          <button
+            disabled={guided}
             title="Double page"
             aria-label="Double page"
-            aria-pressed={s.layout === "Double"}
+            aria-pressed={!guided && s.layout === "Double"}
             onClick={() =>
               change({
                 ...s,
@@ -486,7 +511,16 @@ export function Reader({
               change(profileSettings(value));
             }}
             s={s}
-            change={change}
+            change={(next) => {
+              if (
+                next.fit !== s.fit ||
+                next.layout !== s.layout ||
+                next.align !== s.align ||
+                next.margin !== s.margin
+              )
+                guide(false);
+              change(next);
+            }}
             custom={custom}
             scope={(value) => {
               scope(value);
@@ -504,7 +538,7 @@ export function Reader({
             <button
               aria-label="Previous page"
               title="Previous page"
-              disabled={!error && group[0] === 0}
+              disabled={!error && group[0] === 0 && !panel.index}
               onClick={() => turn(-1)}
             >
               <Previous />
@@ -516,6 +550,13 @@ export function Reader({
                   ? "–"
                   : current + 1}{" "}
               / {count}
+              {guided && (
+                <span className="panel-status">
+                  {panel.total
+                    ? "Panel " + (panel.index + 1) + " of " + panel.total
+                    : "Full page"}
+                </span>
+              )}
             </output>
             <Progress
               marks={reading.marks}

@@ -188,7 +188,8 @@ try {
       return (
         source.toDataURL() === background.toDataURL() &&
         document.fonts.check('16px "Manrope Variable"') &&
-        document.fonts.check('36px "Cormorant Garamond Variable"')
+        getComputedStyle(document.querySelector(".feature h1")!).fontFamily ===
+          getComputedStyle(document.querySelector(".eyebrow")!).fontFamily
       );
     }),
   );
