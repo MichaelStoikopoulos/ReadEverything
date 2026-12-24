@@ -200,7 +200,7 @@ try {
     .getByRole("option", { name: "Event order (2)" })
     .waitFor({ state: "attached" });
   const entries = page.locator(".list-open");
-  assert.match(await entries.first().innerText(), /Crossover/);
+  await entries.first().filter({ hasText: "Crossover" }).waitFor();
   await entries.first().click();
   await at(0);
   await key("End");
