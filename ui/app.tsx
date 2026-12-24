@@ -17,7 +17,15 @@ import {
   Ellipsis,
   Bookmark,
 } from "lucide-react";
-import { neighbors, collect, listing, fraction, type Item } from "./shelf.js";
+import {
+  continuations,
+  type ReadingList,
+  neighbors,
+  collect,
+  listing,
+  fraction,
+  type Item,
+} from "./shelf.js";
 import { Grid } from "./grid.js";
 import type { Reading, Change, Book, Folder as Collection } from "../shared.js";
 import { Home, Sidebar, Cover, samples, shortcuts, progress } from "./home.js";
@@ -198,7 +206,7 @@ appearance(loadPrefs());
 function App() {
   const lists = useLists();
   const [showLists, setShowLists] = useState(false);
-  const [queue, setQueue] = useState<string[]>();
+  const [queue, setQueue] = useState<ReadingList>();
   const [home, setHome] = useState(true);
   const [details, inspect] = useState<Book>();
   const [panel, showPanel] = useState(false);
@@ -240,7 +248,7 @@ function App() {
     if (revisions.current.get(id) === revision) refreshItem(id, result);
     return result;
   }
-  function open(item: Book, page?: number, sequence?: string[]) {
+  function open(item: Book, page?: number, sequence?: ReadingList) {
     setQueue(sequence);
     inspect(undefined);
     reading.current = true;
@@ -390,10 +398,6 @@ function App() {
   }
   const context =
     book && book.format !== "epub" ? neighbors(roots, book) : undefined;
-  const following =
-    queue && book
-      ? collect(roots).get(queue[queue.indexOf(book.id) + 1])
-      : undefined;
   const ActiveReader = book?.format === "epub" ? Ebook : Reader;
   const choose = (
     <button className="choose" disabled={busy} onClick={() => scan("add")}>
@@ -481,7 +485,7 @@ function App() {
               <Lists
                 model={lists}
                 books={collect(roots)}
-                open={(item) => open(item, undefined, lists.current?.ids)}
+                open={(item) => open(item, undefined, lists.current)}
               />
             ) : (
               <div className={onHome ? "pane home" : "pane"}>
@@ -798,8 +802,14 @@ function App() {
           <ActiveReader
             key={book.id}
             folderId={context?.folderId}
-            nextBook={queue ? following : context?.next}
-            advance={(next: Book) => open(next, undefined, queue)}
+            paths={continuations(
+              roots,
+              book,
+              context?.next,
+              lists.lists ?? [],
+              queue,
+            )}
+            advance={({ book: next, list }) => open(next, undefined, list)}
             book={book}
             update={edit}
             exit={(index) => {

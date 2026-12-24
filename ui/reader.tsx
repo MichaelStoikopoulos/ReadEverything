@@ -1,3 +1,4 @@
+import type { Continuation } from "./shelf.js";
 import { profileSettings, selectedProfile, settingsKey } from "./profiles.js";
 import { Magnifier, Overview, ReaderDialog } from "./inspect.js";
 import { bookTitle } from "./title.js";
@@ -26,15 +27,15 @@ import { Options, Progress } from "./controls.js";
 export function Reader({
   book,
   folderId,
-  nextBook,
+  paths,
   advance,
   exit,
   update,
 }: {
   book: Book;
   folderId?: string;
-  nextBook?: Book;
-  advance: (next: Book) => void;
+  paths: { options: Continuation[]; automatic?: Continuation };
+  advance: (next: Continuation) => void;
   update: (id: string, change: Change) => Promise<Reading>;
   exit: (index: number) => void;
 }) {
@@ -187,7 +188,7 @@ export function Reader({
   function turn(d: number) {
     if (d > 0 && last && player.current?.settledAt(current)) {
       if (current !== count - 1) player.current.seek(count - 1);
-      if (nextBook && prefs.autoNext) advance(nextBook);
+      if (paths.automatic && prefs.autoNext) advance(paths.automatic);
       else {
         options(false);
         finish(true);
@@ -360,11 +361,22 @@ export function Reader({
         <ReaderDialog title="End of book" close={() => finish(false)}>
           <div className="ending">
             <p>{bookTitle(book).label}</p>
-            {nextBook && (
-              <button className="choose" onClick={() => advance(nextBook)}>
-                Next volume · {bookTitle(nextBook).label}
+            {paths.options.map((path, index) => (
+              <button
+                key={path.book.id}
+                className={index === 0 ? "choose continuation" : "continuation"}
+                onClick={() => advance(path)}
+              >
+                {path.list ? (
+                  <>
+                    <span>Continue reading list · {path.list.name}</span>
+                    <strong>{bookTitle(path.book).label}</strong>
+                  </>
+                ) : (
+                  <>Next volume · {bookTitle(path.book).label}</>
+                )}
               </button>
-            )}
+            ))}
             <button
               onClick={() => {
                 finish(false);

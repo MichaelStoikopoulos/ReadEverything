@@ -314,7 +314,7 @@ test("nested native events coalesce and a dropped file grants no sibling access"
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { realpath } from "node:fs/promises";
-import { listing, neighbors, collect } from "../ui/shelf.js";
+import { listing, neighbors, collect, continuations } from "../ui/shelf.js";
 test("v0.3 library migrates positions, filters and preserves bookmarks across reopen", async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), "migration-")));
   const database = join(folder, "old.sqlite");
@@ -490,6 +490,33 @@ test("continuation follows sibling order and stops at folder, format and loose b
   assert.equal(neighbors(roots, third)?.next, undefined);
   assert.equal(neighbors(roots, pdf)?.next, undefined);
   assert.equal(neighbors(roots, last)?.next, undefined);
+  const event = { name: "Event", ids: [second.id, last.id] };
+  const same = { name: "Series", ids: [second.id, third.id] };
+  const missing = { name: "Offline", ids: [second.id, "missing", last.id] };
+  const fork = continuations(
+    roots,
+    second,
+    third,
+    [same, event, missing],
+    event,
+  );
+  assert.deepEqual(
+    fork.options.map((choice) => choice.book.id),
+    [last.id, third.id],
+  );
+  assert.equal(fork.automatic, undefined);
+  assert.equal(
+    continuations(roots, second, third, [same], same).automatic?.list,
+    same,
+  );
+  assert.equal(
+    continuations(roots, second, third, [missing], missing).automatic,
+    undefined,
+  );
+  assert.deepEqual(continuations(roots, first, second, [event]).options, [
+    { book: second },
+  ]);
+  assert.deepEqual(continuations(roots, last, undefined, [event]).options, []);
   lib.close();
   const loose = new Library(":memory:");
   const separate = await loose.scan([

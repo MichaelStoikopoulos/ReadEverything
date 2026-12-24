@@ -212,6 +212,31 @@ try {
   await at(26);
   await key("ArrowLeft");
   await button("Return to library").click();
+  // Make the next list entry differ from the ordinary folder successor.
+  await button("Move down Crossover").click();
+  async function finishVolumeOne() {
+    await page.locator(".sheet canvas").first().waitFor();
+    await key("End");
+    await at(26);
+    await key("ArrowLeft");
+    await button("Next volume · Volume 2").waitFor();
+    await button("Continue reading list · Event order Crossover").waitFor();
+  }
+  await entries.first().click();
+  await finishVolumeOne();
+  await button("Continue reading list · Event order Crossover").click();
+  await page.getByRole("dialog", { name: "Crossover", exact: true }).waitFor();
+  await page.locator(".sheet canvas").first().waitFor();
+  await key("Escape");
+  await button("Library").click();
+  await page.getByRole("searchbox").fill("Volume 1");
+  await open("Volume 1");
+  await finishVolumeOne();
+  await button("Next volume · Volume 2").click();
+  await page.getByRole("dialog", { name: "Volume 2", exact: true }).waitFor();
+  await page.locator(".sheet canvas").first().waitFor();
+  await key("Escape");
+  await button("Reading lists").click();
   await button("Remove from list Crossover").click();
   assert.equal(await entries.count(), 1);
   await button("Delete list").click();

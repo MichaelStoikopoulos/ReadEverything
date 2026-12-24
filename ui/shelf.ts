@@ -94,3 +94,43 @@ export function neighbors(
     }
   }
 }
+
+export type ReadingList = { name: string; ids: string[] };
+export type Continuation = { book: Book; list?: ReadingList };
+
+export function continuations(
+  roots: Folder[],
+  current: Book,
+  sibling: Book | undefined,
+  lists: ReadingList[],
+  active?: ReadingList,
+) {
+  // Prefer the active sequence when multiple routes share a destination.
+  const choices = new Map<string, Continuation>();
+  let catalog: Map<string, Book> | undefined;
+  const ordered = active
+    ? [active, ...lists.filter((list) => list !== active)]
+    : lists;
+  for (const list of ordered) {
+    const index = list.ids.indexOf(current.id);
+    if (index < 0 || index + 1 >= list.ids.length) continue;
+    const id = list.ids[index + 1];
+    if (choices.has(id)) continue;
+    catalog ??= collect(roots);
+    const book = catalog.get(id);
+    if (book) choices.set(id, { book, list });
+  }
+  if (sibling && !choices.has(sibling.id))
+    choices.set(sibling.id, { book: sibling });
+  const options = [...choices.values()];
+  const first = options[0];
+  // Auto-open only along the original route. Never switch lists silently.
+  const automatic =
+    options.length === 1 &&
+    (active ? first.list === active : first.book.id === sibling?.id)
+      ? active
+        ? first
+        : { book: first.book }
+      : undefined;
+  return { options, automatic };
+}

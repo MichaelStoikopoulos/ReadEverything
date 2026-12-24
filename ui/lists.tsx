@@ -13,7 +13,7 @@ import { Cover, progress } from "./home.js";
 import { bookTitle } from "./title.js";
 import "./lists.css";
 
-type List = { name: string; ids: string[] };
+import type { ReadingList as List } from "./shelf.js";
 const storageKey = "readingLists.v1";
 
 function load(): List[] | null {
