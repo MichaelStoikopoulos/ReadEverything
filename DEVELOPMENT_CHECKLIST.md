@@ -83,9 +83,18 @@ Checked items have evidence below. Combined items remain open when a component s
 - [x] Preserve original file names, reading progress, search and bookmarks.
 - [x] Keep Continue reading, its controls and the folder row stable across different title lengths.
 
+## Phase 6.1 — Advanced reading for comics and PDFs
+- [x] Hold the right mouse button to magnify the page without changing zoom.
+- [x] Browse thumbnail batches and jump to a page or cancel.
+- [x] Remember reading profiles by folder and format with per-book overrides.
+- [x] Offer next volume, reread and return actions after the final turn.
+- [x] Support optional automatic continuation within the folder in natural filename order.
+
 ## Validation log
 | Date / milestone | Command or manual scenario | Result | Notes |
 | --- | --- | --- | --- |
+| Advanced reading Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51567717878) | Passed | 31 tests, all three packaged desktop suites, ZIP integrity and public in-place upgrade from v0.3.2 to v0.7.0. |
+| Advanced reading Linux x64 | `npm run check`, `npm test`, `xvfb-run -a npm run package` | Passed | 31 tests and all three packaged suites including rapid page changes, magnification, overview, profiles and volume transitions. |
 | Numbered releases Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51563804714) | Passed | Both packaged suites, ZIP, update integration and public upgrade from v0.3.2 to v0.6.2. |
 | Numbered releases Linux x64 | npm run check, npm test, xvfb-run -a npm run package | Passed | 30 tests plus packaged suites. Opened an actual ZIP comic with a dotted T01 filename, checked both search forms and stable Home geometry, and verified unchanged bytes. Repeated the desktop test with a 640 × 480 archive grid after adding explicit cover scrolling. |
 | Display titles Windows x64 | [Release workflow](https://github.com/MichaelStoikopoulos/ReadEverything/actions/runs/51561787887) | Passed | Packaged desktop suites including the three layout widths, ZIP and public in-place update from v0.3.2 to v0.6.1. |
